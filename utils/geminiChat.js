@@ -55,6 +55,7 @@ function buildInstitutionalContext(students, activeStudent) {
 - Campus-Wide Average Success Score: ${avgScore}/100
 - Campus-Wide Average Attendance: ${avgAttn}%
 - Statutory Attendance Debarment Criteria: <75% class attendance requires mandatory remedial debarment intervention
+- Statutory Attendance Recovery Formula: For student below 75%, consecutive classes required to reach 75% is x = max(0, ceil(3*Total - 4*Attended)) assuming a 60-lecture semester (e.g. 68% -> 16 classes; 72% -> 8 classes).
 - Honors Standing Criteria: Composite Success Score >= 80 with >=75% attendance and 0 active backlogs
 
 ${activeStudentSummary}`;

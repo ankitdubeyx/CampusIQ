@@ -164,11 +164,63 @@ function simulateStudentTrajectory(student, {
       standingStatus,
       riskReasons: simReasons,
       componentScores: normalizedScores,
-      polygonPointsStr: polygonPoints.join(' ')
+      polygonPointsStr: polygonPoints.join(' '),
+      attendanceRecovery: calculateAttendanceRecovery(simAttn, 60, 0.75)
     }
   };
 }
 
+/**
+ * Calculates statutory attendance recovery requirements
+ * @param {number} pct - Current attendance percentage (e.g. 68)
+ * @param {number} totalClasses - Total classes held to date (default: 60)
+ * @param {number} target - Statutory target decimal (default: 0.75 for 75%)
+ */
+function calculateAttendanceRecovery(pct, totalClasses = 60, target = 0.75) {
+  const p = Math.max(0, Math.min(100, Number(pct) || 0));
+  const total = Math.max(10, Math.min(200, parseInt(totalClasses, 10) || 60));
+  const attended = Math.round(total * (p / 100));
+
+  let consecutiveNeeded = 0;
+  let newTotal = total;
+  let newAttended = attended;
+  let newPct = p;
+
+  if (p < target * 100) {
+    consecutiveNeeded = Math.max(0, Math.ceil((target * total - attended) / (1 - target)));
+    newAttended = attended + consecutiveNeeded;
+    newTotal = total + consecutiveNeeded;
+    newPct = (newAttended / newTotal) * 100;
+  }
+
+  let safeAbsenceBuffer = 0;
+  if (p >= target * 100) {
+    safeAbsenceBuffer = Math.max(0, Math.floor((attended - target * total) / target));
+  }
+
+  let zone = 'safe';
+  if (p < 65) {
+    zone = 'critical';
+  } else if (p < 75) {
+    zone = 'remedial';
+  }
+
+  return {
+    pct: p,
+    totalClasses: total,
+    attended,
+    target,
+    targetPct: Math.round(target * 100),
+    consecutiveNeeded,
+    newTotal,
+    newAttended,
+    newPct: Number(newPct.toFixed(1)),
+    safeAbsenceBuffer,
+    zone
+  };
+}
+
 module.exports = {
-  simulateStudentTrajectory
+  simulateStudentTrajectory,
+  calculateAttendanceRecovery
 };

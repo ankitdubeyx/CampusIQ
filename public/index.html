@@ -882,8 +882,34 @@
               </div>
             </div>
           </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 font-medium">
-            Threshold: 75% Minimum Required
+          <!-- Statutory Attendance Recovery Roadmap for Students -->
+          <div id="stuPortalRecoveryCard" class="mt-4 pt-3.5 border-t border-slate-100 flex flex-col gap-2 text-xs">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5 font-bold text-slate-900">
+                <span class="material-symbols-outlined text-sm text-brand-600">verified_user</span>
+                <span>Statutory Exam Eligibility Status</span>
+              </div>
+              <span id="stuPortalRecoveryBadge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">-</span>
+            </div>
+
+            <div id="stuPortalRecoveryMessage" class="text-xs text-slate-700 leading-relaxed p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              Calculating statutory recovery trajectory...
+            </div>
+
+            <!-- Visual Zone Gauge -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] font-semibold text-slate-500">
+                <span class="text-rose-600 flex items-center gap-0.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span> Critical (&lt;65%)</span>
+                <span class="text-amber-600 flex items-center gap-0.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Remedial (65–74%)</span>
+                <span class="text-emerald-700 flex items-center gap-0.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Safe (&ge;75%)</span>
+              </div>
+              <div class="relative w-full h-2.5 rounded-full bg-slate-200 overflow-hidden flex">
+                <div class="h-full bg-rose-500/80" style="width: 65%" title="Critical Debarment Zone (<65%)"></div>
+                <div class="h-full bg-amber-400/90" style="width: 10%" title="Remedial Warning Zone (65-74%)"></div>
+                <div class="h-full bg-emerald-500/80" style="width: 25%" title="Safe Statutory Zone (≥75%)"></div>
+                <div id="stuPortalAttnPin" class="absolute top-0 bottom-0 w-1.5 bg-slate-900 shadow-md transform -translate-x-1/2 transition-all" style="left: 0%" title="Current Attendance Pin"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1675,6 +1701,68 @@
             <p class="text-slate-600 italic leading-relaxed" id="panelAdvisorNote">
               -
             </p>
+          </div>
+
+          <!-- Statutory Attendance Recovery Calculator -->
+          <div id="panelAttendanceRecoveryBox" class="p-3 text-xs flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 shadow-xs transition-all">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5 font-bold text-slate-800" id="panelAttnRecoveryTitle">
+                <span class="material-symbols-outlined text-base text-brand-600">calculate</span>
+                <span>Statutory Attendance Recovery</span>
+              </div>
+              <span id="panelAttnRecoveryBadge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-700">75% Target</span>
+            </div>
+
+            <!-- Mathematical Diagnosis Message -->
+            <div id="panelAttnRecoveryMessage" class="text-xs leading-relaxed text-slate-700">
+              Select a student to view statutory attendance recovery calculation.
+            </div>
+
+            <!-- 3-Zone Visual Gauge -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] font-semibold text-slate-500">
+                <span class="text-rose-600 flex items-center gap-0.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span> Critical (&lt;65%)</span>
+                <span class="text-amber-600 flex items-center gap-0.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Remedial (65–74%)</span>
+                <span class="text-emerald-700 flex items-center gap-0.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Safe (&ge;75%)</span>
+              </div>
+              <div class="relative w-full h-3 rounded-full bg-slate-200 overflow-hidden flex">
+                <div class="h-full bg-rose-500/80 transition-all" style="width: 65%" title="Critical Debarment Zone (<65%)"></div>
+                <div class="h-full bg-amber-400/90 transition-all" style="width: 10%" title="Remedial Warning Zone (65-74%)"></div>
+                <div class="h-full bg-emerald-500/80 transition-all" style="width: 25%" title="Safe Statutory Zone (≥75%)"></div>
+                <!-- Pin indicator of current attendance -->
+                <div id="panelAttnPin" class="absolute top-0 bottom-0 w-1.5 bg-slate-900 shadow-md transform -translate-x-1/2 transition-all" style="left: 0%" title="Current Attendance Pin"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-400 font-data-mono">
+                <span>0%</span>
+                <span class="text-slate-700 font-bold">▲ 75% Statutory Limit</span>
+                <span>100%</span>
+              </div>
+            </div>
+
+            <!-- Interactive Stepper & Target Toggles -->
+            <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-500 font-medium">Classes Held:</span>
+                <div class="inline-flex items-center rounded border border-slate-200 bg-white">
+                  <button type="button" onclick="adjustAttnClassesHeld(-5)" class="px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 rounded-l font-bold cursor-pointer" title="Decrease classes held">-</button>
+                  <span id="panelAttnTotalClassesVal" class="px-2 py-0.5 font-data-mono font-bold text-slate-900">60</span>
+                  <button type="button" onclick="adjustAttnClassesHeld(5)" class="px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 rounded-r font-bold cursor-pointer" title="Increase classes held">+</button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1">
+                <span class="text-slate-500 font-medium mr-0.5">Target:</span>
+                <button type="button" id="btnAttnTarget75" onclick="setAttnRecoveryTarget(0.75)" class="px-2 py-0.5 rounded font-bold text-[10px] transition-all bg-brand-600 text-white shadow-2xs cursor-pointer">75%</button>
+                <button type="button" id="btnAttnTarget80" onclick="setAttnRecoveryTarget(0.80)" class="px-2 py-0.5 rounded font-semibold text-[10px] transition-all bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">80%</button>
+                <button type="button" id="btnAttnTarget85" onclick="setAttnRecoveryTarget(0.85)" class="px-2 py-0.5 rounded font-semibold text-[10px] transition-all bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">85%</button>
+              </div>
+            </div>
+
+            <!-- Action: Apply recovery target directly into What-If Simulator -->
+            <button type="button" id="btnApplyAttnToSimulator" onclick="applyAttendanceRecoveryToSimulator()" class="w-full mt-1 py-1.5 px-2.5 rounded-lg bg-white hover:bg-brand-50 border border-slate-200 hover:border-brand-300 text-brand-700 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95">
+              <span class="material-symbols-outlined text-sm leading-none text-brand-600">tune</span>
+              <span>Model Recovery in What-If Simulator</span>
+            </button>
           </div>
 
           <!-- Inspector Navigation Mode Switcher -->
@@ -3206,6 +3294,9 @@
       setTxt('stuPortalAttnRemedial', `${att.remedial || 85}%`);
       setTxt('stuPortalAttnExtra', `${att.extracurricular || 85}%`);
 
+      // Render Statutory Attendance Recovery Roadmap in Student Portal
+      renderAttendanceRecoveryStudentPortal(classAttnVal);
+
       // Enrolled Professional Certifications
       const certs = (rec.skillsAndCertifications && rec.skillsAndCertifications.certifications) || [];
       setTxt('stuPortalCertsCount', `${certs.length} Professional Certification(s) Active`);
@@ -4459,6 +4550,7 @@
         poly.setAttribute('stroke', '#94a3b8');
       }
       clearWhatIfSimulator();
+      clearAttendanceRecoveryUI();
     }
 
     // Select and inspect a specific student
@@ -4662,6 +4754,9 @@
 
       // Initialize the What-If Simulator Sandbox for this student
       initWhatIfSimulator(student);
+
+      // Update Statutory Attendance Recovery Calculator for this student
+      updateAttendanceRecoveryUI(student);
 
       // Update Chat Focus Banner
       if (typeof updateChatFocusBanner === 'function') {
@@ -4965,6 +5060,275 @@
       ], themeColor, 'panelPolygon');
     }
     window.onWhatIfSliderChange = onWhatIfSliderChange;
+
+    // =========================================================================
+    // STATUTORY ATTENDANCE RECOVERY CALCULATOR ENGINE
+    // =========================================================================
+    let currentAttnTotalClasses = 60;
+    let currentAttnRecoveryTarget = 0.75;
+    let currentAttnStudentPct = 75;
+
+    function calculateAttendanceRecovery(pct, total = currentAttnTotalClasses, target = currentAttnRecoveryTarget) {
+      const p = Math.max(0, Math.min(100, Number(pct) || 0));
+      const totalClasses = Math.max(10, Math.min(200, parseInt(total, 10) || 60));
+      const attended = Math.round(totalClasses * (p / 100));
+
+      let consecutiveNeeded = 0;
+      let newTotal = totalClasses;
+      let newAttended = attended;
+      let newPct = p;
+
+      if (p < target * 100) {
+        consecutiveNeeded = Math.max(0, Math.ceil((target * totalClasses - attended) / (1 - target)));
+        newAttended = attended + consecutiveNeeded;
+        newTotal = totalClasses + consecutiveNeeded;
+        newPct = (newAttended / newTotal) * 100;
+      }
+
+      let safeAbsenceBuffer = 0;
+      if (p >= target * 100) {
+        safeAbsenceBuffer = Math.max(0, Math.floor((attended - target * totalClasses) / target));
+      }
+
+      let zone = 'safe';
+      if (p < 65) {
+        zone = 'critical';
+      } else if (p < 75) {
+        zone = 'remedial';
+      }
+
+      return {
+        pct: p,
+        totalClasses,
+        attended,
+        target,
+        targetPct: Math.round(target * 100),
+        consecutiveNeeded,
+        newTotal,
+        newAttended,
+        newPct: Number(newPct.toFixed(1)),
+        safeAbsenceBuffer,
+        zone
+      };
+    }
+    window.calculateAttendanceRecovery = calculateAttendanceRecovery;
+
+    function renderAttendanceRecoveryInspector() {
+      const data = calculateAttendanceRecovery(currentAttnStudentPct, currentAttnTotalClasses, currentAttnRecoveryTarget);
+      
+      const box = document.getElementById('panelAttendanceRecoveryBox');
+      const title = document.getElementById('panelAttnRecoveryTitle');
+      const badge = document.getElementById('panelAttnRecoveryBadge');
+      const msg = document.getElementById('panelAttnRecoveryMessage');
+      const pin = document.getElementById('panelAttnPin');
+      const totalVal = document.getElementById('panelAttnTotalClassesVal');
+
+      if (totalVal) totalVal.textContent = data.totalClasses;
+      if (pin) pin.style.left = `${Math.min(100, Math.max(0, data.pct))}%`;
+
+      if (badge) {
+        badge.textContent = `${data.targetPct}% Statutory Target`;
+      }
+
+      if (data.zone === 'critical') {
+        if (box) box.className = 'p-3 text-xs flex flex-col gap-2 rounded-xl border border-rose-300 bg-rose-50/80 shadow-xs transition-all';
+        if (badge) badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-200 text-rose-800';
+        if (title) title.innerHTML = '<span class="material-symbols-outlined text-base text-rose-600">warning</span><span class="text-rose-900 font-bold">Critical Debarment Zone (&lt;65%)</span>';
+        if (msg) {
+          msg.innerHTML = `
+            <div class="space-y-1 text-rose-900">
+              <div class="font-bold flex items-center justify-between">
+                <span>Severe Attendance Deficit: <strong>${data.pct}%</strong></span>
+                <span class="font-data-mono font-semibold text-rose-700">${data.attended}/${data.totalClasses} Attended</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-bold text-rose-950 bg-rose-100/90 p-2 rounded-lg border border-rose-200">
+                <span class="material-symbols-outlined text-base text-rose-600">alarm</span>
+                <span>👉 Must attend next <strong>${data.consecutiveNeeded} consecutive classes</strong> without absence to reach ${data.targetPct}%.</span>
+              </div>
+              <p class="text-[11px] text-rose-700">Projected record: ${data.newAttended}/${data.newTotal} classes (${data.newPct}%). Immediate academic counseling mandatory.</p>
+            </div>
+          `;
+        }
+      } else if (data.zone === 'remedial') {
+        if (box) box.className = 'p-3 text-xs flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50/80 shadow-xs transition-all';
+        if (badge) badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-200 text-amber-900';
+        if (title) title.innerHTML = '<span class="material-symbols-outlined text-base text-amber-700">schedule</span><span class="text-amber-900 font-bold">Remedial Warning: Debarment Risk (65–74%)</span>';
+        if (msg) {
+          msg.innerHTML = `
+            <div class="space-y-1 text-amber-900">
+              <div class="font-bold flex items-center justify-between">
+                <span>Attendance Deficit: <strong>${data.pct}%</strong></span>
+                <span class="font-data-mono font-semibold text-amber-800">${data.attended}/${data.totalClasses} Attended</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-bold text-amber-950 bg-amber-100/90 p-2 rounded-lg border border-amber-200">
+                <span class="material-symbols-outlined text-base text-amber-700">trending_up</span>
+                <span>👉 Must attend next <strong>${data.consecutiveNeeded} consecutive classes</strong> without absence to reach ${data.targetPct}%.</span>
+              </div>
+              <p class="text-[11px] text-amber-800">Clearance achievable: ${data.consecutiveNeeded} upcoming lectures elevates standing to ${data.newPct}%.</p>
+            </div>
+          `;
+        }
+      } else {
+        if (box) box.className = 'p-3 text-xs flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 shadow-xs transition-all';
+        if (badge) badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        if (title) title.innerHTML = '<span class="material-symbols-outlined text-base text-emerald-600">verified_user</span><span class="text-emerald-900 font-bold">Statutorily Eligible: Safe Zone (&ge;75%)</span>';
+        if (msg) {
+          msg.innerHTML = `
+            <div class="space-y-1 text-emerald-900">
+              <div class="font-bold flex items-center justify-between">
+                <span>Good Standing: <strong>${data.pct}%</strong></span>
+                <span class="font-data-mono font-semibold text-emerald-700">${data.attended}/${data.totalClasses} Attended</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-bold text-emerald-900 bg-emerald-100/80 p-2 rounded-lg border border-emerald-200">
+                <span class="material-symbols-outlined text-base text-emerald-600">shield_check</span>
+                <span>👉 Absence Buffer: Can safely miss up to <strong>${data.safeAbsenceBuffer} future class${data.safeAbsenceBuffer === 1 ? '' : 'es'}</strong> while maintaining &ge;${data.targetPct}%.</span>
+              </div>
+              <p class="text-[11px] text-emerald-700">Satisfies statutory examination eligibility requirements under university regulations.</p>
+            </div>
+          `;
+        }
+      }
+
+      [0.75, 0.80, 0.85].forEach(t => {
+        const btn = document.getElementById(`btnAttnTarget${Math.round(t * 100)}`);
+        if (!btn) return;
+        if (Math.abs(currentAttnRecoveryTarget - t) < 0.01) {
+          btn.className = 'px-2 py-0.5 rounded font-bold text-[10px] transition-all bg-brand-600 text-white shadow-2xs cursor-pointer';
+        } else {
+          btn.className = 'px-2 py-0.5 rounded font-semibold text-[10px] transition-all bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer';
+        }
+      });
+    }
+
+    function updateAttendanceRecoveryUI(student) {
+      if (!student) {
+        clearAttendanceRecoveryUI();
+        return;
+      }
+      const cat = student.categories || {};
+      const classAttn = cat.attendance?.classes !== undefined ? cat.attendance.classes : (cat.attendance?.overall || 75);
+      currentAttnStudentPct = Number(classAttn);
+      renderAttendanceRecoveryInspector();
+    }
+    window.updateAttendanceRecoveryUI = updateAttendanceRecoveryUI;
+
+    function clearAttendanceRecoveryUI() {
+      currentAttnStudentPct = 75;
+      const box = document.getElementById('panelAttendanceRecoveryBox');
+      const badge = document.getElementById('panelAttnRecoveryBadge');
+      const msg = document.getElementById('panelAttnRecoveryMessage');
+      const pin = document.getElementById('panelAttnPin');
+      if (box) box.className = 'p-3 text-xs flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 shadow-xs transition-all';
+      if (badge) { badge.textContent = '75% Target'; badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-700'; }
+      if (msg) msg.textContent = 'Select a student to view statutory attendance recovery calculation.';
+      if (pin) pin.style.left = '0%';
+    }
+    window.clearAttendanceRecoveryUI = clearAttendanceRecoveryUI;
+
+    function adjustAttnClassesHeld(delta) {
+      currentAttnTotalClasses = Math.max(15, Math.min(180, currentAttnTotalClasses + delta));
+      renderAttendanceRecoveryInspector();
+      if (document.getElementById('studentPersonalView') && !document.getElementById('studentPersonalView').classList.contains('hidden')) {
+        renderAttendanceRecoveryStudentPortal();
+      }
+    }
+    window.adjustAttnClassesHeld = adjustAttnClassesHeld;
+
+    function setAttnRecoveryTarget(t) {
+      currentAttnRecoveryTarget = t;
+      renderAttendanceRecoveryInspector();
+      if (document.getElementById('studentPersonalView') && !document.getElementById('studentPersonalView').classList.contains('hidden')) {
+        renderAttendanceRecoveryStudentPortal();
+      }
+      showToast(`Recovery target updated to ${Math.round(t * 100)}% attendance`, 'tune');
+    }
+    window.setAttnRecoveryTarget = setAttnRecoveryTarget;
+
+    function applyAttendanceRecoveryToSimulator() {
+      const data = calculateAttendanceRecovery(currentAttnStudentPct, currentAttnTotalClasses, currentAttnRecoveryTarget);
+      const sliderAttn = document.getElementById('whatifSliderAttn');
+      if (sliderAttn) {
+        sliderAttn.value = Math.max(30, Math.min(100, Math.round(data.newPct)));
+        if (typeof onWhatIfSliderChange === 'function') {
+          onWhatIfSliderChange();
+        }
+        switchInspectorMode('simulator');
+        showToast(`Piped to Simulator: Projected Attendance ${Math.round(data.newPct)}% (${data.consecutiveNeeded} consecutive classes)`, 'trending_up');
+      }
+    }
+    window.applyAttendanceRecoveryToSimulator = applyAttendanceRecoveryToSimulator;
+
+    function renderAttendanceRecoveryStudentPortal(classAttnVal) {
+      const pct = (classAttnVal !== undefined) ? Number(classAttnVal) : currentAttnStudentPct;
+      const data = calculateAttendanceRecovery(pct, currentAttnTotalClasses, 0.75);
+
+      const card = document.getElementById('stuPortalRecoveryCard');
+      const badge = document.getElementById('stuPortalRecoveryBadge');
+      const msg = document.getElementById('stuPortalRecoveryMessage');
+      const pin = document.getElementById('stuPortalAttnPin');
+
+      if (pin) pin.style.left = `${Math.min(100, Math.max(0, data.pct))}%`;
+
+      if (data.zone === 'critical') {
+        if (badge) {
+          badge.textContent = 'Critical Debarment (<65%)';
+          badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200';
+        }
+        if (msg) {
+          msg.className = 'text-xs text-rose-900 leading-relaxed p-2.5 rounded-lg bg-rose-50 border border-rose-200 space-y-1.5';
+          msg.innerHTML = `
+            <div class="font-bold flex items-center gap-1.5 text-rose-700">
+              <span class="material-symbols-outlined text-sm">warning</span>
+              <span>Statutory Examination Debarment Risk</span>
+            </div>
+            <div>Current attendance is <strong>${data.pct}%</strong> (${data.attended}/${data.totalClasses} classes). Minimum 75% required by university regulations.</div>
+            <div class="bg-rose-100/90 p-2 rounded font-bold text-rose-950 flex items-center gap-1.5 border border-rose-200">
+              <span class="material-symbols-outlined text-sm text-rose-600">alarm</span>
+              <span>👉 Must attend next <strong>${data.consecutiveNeeded} consecutive lectures</strong> without absence to regain exam eligibility.</span>
+            </div>
+          `;
+        }
+      } else if (data.zone === 'remedial') {
+        if (badge) {
+          badge.textContent = 'Remedial Warning (65–74%)';
+          badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200';
+        }
+        if (msg) {
+          msg.className = 'text-xs text-amber-900 leading-relaxed p-2.5 rounded-lg bg-amber-50 border border-amber-200 space-y-1.5';
+          msg.innerHTML = `
+            <div class="font-bold flex items-center gap-1.5 text-amber-800">
+              <span class="material-symbols-outlined text-sm">schedule</span>
+              <span>Borderline Attendance Deficit</span>
+            </div>
+            <div>Current attendance is <strong>${data.pct}%</strong> (${data.attended}/${data.totalClasses} classes). Recovery is achievable.</div>
+            <div class="bg-amber-100/90 p-2 rounded font-bold text-amber-950 flex items-center gap-1.5 border border-amber-200">
+              <span class="material-symbols-outlined text-sm text-amber-700">trending_up</span>
+              <span>👉 Attend the next <strong>${data.consecutiveNeeded} consecutive lectures</strong> to achieve 75% statutory clearance.</span>
+            </div>
+          `;
+        }
+      } else {
+        if (badge) {
+          badge.textContent = 'Statutory Eligible (≥75%)';
+          badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        }
+        if (msg) {
+          msg.className = 'text-xs text-emerald-900 leading-relaxed p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-1.5';
+          msg.innerHTML = `
+            <div class="font-bold flex items-center gap-1.5 text-emerald-800">
+              <span class="material-symbols-outlined text-sm">check_circle</span>
+              <span>Fully Statutorily Eligible for Examinations</span>
+            </div>
+            <div>Current attendance is <strong>${data.pct}%</strong> (${data.attended}/${data.totalClasses} classes). Satisfies all university criteria.</div>
+            <div class="bg-emerald-100/80 p-2 rounded font-bold text-emerald-900 flex items-center gap-1.5 border border-emerald-200">
+              <span class="material-symbols-outlined text-sm text-emerald-600">shield_check</span>
+              <span>👉 Absence Buffer: You can safely miss up to <strong>${data.safeAbsenceBuffer} future class${data.safeAbsenceBuffer === 1 ? '' : 'es'}</strong> while remaining above 75%.</span>
+            </div>
+          `;
+        }
+      }
+    }
+    window.renderAttendanceRecoveryStudentPortal = renderAttendanceRecoveryStudentPortal;
 
     // Inspector Mode Switcher: 'simulator' (default, compact ~520px), 'telemetry' (radar + bars), 'all' (expanded)
     let currentInspectorMode = 'simulator';
@@ -6207,6 +6571,13 @@
     window.updateBatchCardPreview = updateBatchCardPreview;
     window.updateMentorCardPreview = updateMentorCardPreview;
     window.updateDeanPreview = updateDeanPreview;
+    window.adjustAttnClassesHeld = adjustAttnClassesHeld;
+    window.setAttnRecoveryTarget = setAttnRecoveryTarget;
+    window.applyAttendanceRecoveryToSimulator = applyAttendanceRecoveryToSimulator;
+    window.renderAttendanceRecoveryInspector = renderAttendanceRecoveryInspector;
+    window.renderAttendanceRecoveryStudentPortal = renderAttendanceRecoveryStudentPortal;
+    window.clearAttendanceRecoveryUI = clearAttendanceRecoveryUI;
+    window.updateAttendanceRecoveryUI = updateAttendanceRecoveryUI;
 
     // =======================================================================
     // INTERVENTION MODAL & LLM ACTION PLAN HANDLERS
@@ -7118,6 +7489,73 @@ We are committed to helping you succeed and get back to honors standing!
 
 Sincerely,  
 **Academic Counseling Committee**`;
+      }
+
+      // 1.8. Statutory Attendance Recovery & Class Calculation Inquiries
+      if (q.includes('recovery') || q.includes('how many classes') || q.includes('attendance needed') || q.includes('consecutive') || q.includes('statutory') || q.includes('recover') || q.includes('eligibility math')) {
+        let targetStudent = activeStudent;
+        if (!targetStudent && studentsList.length > 0) {
+          const found = studentsList.find(s => q.includes((s.name || '').toLowerCase()) || q.includes((s.id || '').toLowerCase()));
+          if (found) {
+            targetStudent = found;
+          } else {
+            const defStudent = studentsList.find(s => {
+              const att = s.categories?.attendance?.classes !== undefined ? s.categories.attendance.classes : (s.categories?.attendance?.overall || 75);
+              return att < 75;
+            });
+            targetStudent = defStudent || studentsList[0];
+          }
+        }
+
+        if (targetStudent) {
+          const cat = targetStudent.categories || {};
+          const curAttn = cat.attendance?.classes !== undefined ? cat.attendance.classes : (cat.attendance?.overall || 75);
+          const totalHeld = 60;
+          const calc75 = calculateAttendanceRecovery(curAttn, totalHeld, 0.75);
+          const calc80 = calculateAttendanceRecovery(curAttn, totalHeld, 0.80);
+          const calc85 = calculateAttendanceRecovery(curAttn, totalHeld, 0.85);
+
+          return `### 📋 Statutory Attendance Recovery Roadmap for ${targetStudent.name} (${targetStudent.id})
+
+**Current Attendance**: **${curAttn}%** (${calc75.zone.toUpperCase()} ZONE: ${calc75.zone === 'safe' ? 'Compliant' : 'Debarment Warning'})  
+**Department**: ${targetStudent.department || 'Engineering'} | **Class / Section**: ${targetStudent.class || 'Section A'}
+
+---
+
+#### 📐 Mathematical Recovery Trajectory (Assuming ${totalHeld} Classes Held To Date):
+* **Target 75% (Mandatory University Examination Eligibility)**:
+  ${calc75.consecutiveNeeded > 0
+    ? `🚨 **Must attend the next ${calc75.consecutiveNeeded} consecutive classes** without absence. This will bring attendance to **${calc75.newPct}%** (${calc75.newAttended}/${calc75.newTotal} classes).`
+    : `✅ **Statutory criteria satisfied**. Safe absence buffer: **${calc75.safeAbsenceBuffer} future class${calc75.safeAbsenceBuffer === 1 ? '' : 'es'}** can be missed while remaining at or above 75%.`}
+* **Target 80% (Placement & Campus Interview Clearance)**:
+  ${calc80.consecutiveNeeded > 0 ? `👉 Needs **${calc80.consecutiveNeeded} consecutive classes** to attain 80%.` : `✅ Already satisfies 80% campus drive benchmark.`}
+* **Target 85% (Distinction / Scholarship Standing)**:
+  ${calc85.consecutiveNeeded > 0 ? `👉 Needs **${calc85.consecutiveNeeded} consecutive classes** to attain 85%.` : `✅ Already satisfies 85% honors benchmark.`}
+
+---
+
+#### ⚖️ Governing Institutional Formula:
+$$\\frac{\\text{Attended} + x}{\\text{Total} + x} \\ge 0.75 \\implies x = \\max(0, 3 \\times \\text{Total} - 4 \\times \\text{Attended})$$
+
+*💡 Tip: In the **Inspector Panel** or **Student Portal**, you can adjust the Classes Held stepper or click **"Model Recovery in What-If Simulator"** to see its direct impact on overall Student Success Score!*`;
+        }
+
+        return `### 📋 Statutory Attendance Recovery Engine
+
+CampusIQ provides real-time mathematical recovery models for students facing mandatory examination debarment (< 75% attendance):
+
+#### ⚖️ Governing Formula:
+$$\\frac{\\text{Attended} + x}{\\text{Total} + x} \\ge R \\implies x = \\left\\lceil \\frac{R \\cdot \\text{Total} - \\text{Attended}}{1 - R} \\right\\rceil$$
+
+* **75% Statutory Limit ($R = 0.75$)**: $x = \\max(0, 3 \\times \\text{Total} - 4 \\times \\text{Attended})$
+* **80% Placement Limit ($R = 0.80$)**: $x = \\max(0, 4 \\times \\text{Total} - 5 \\times \\text{Attended})$
+
+#### 🚦 3-Tier Visual Gauge:
+1. 🔴 **Critical Debarment Zone** ($< 65\%$): Mandatory parent summons & remedial coaching.
+2. 🟡 **Remedial Warning Zone** ($65\\% - 74.9\\%$): Consecutive lecture recovery to avert lockout.
+3. 🟢 **Safe Statutory Zone** ($\ge 75\%$): Compliant. Safe absence buffer displayed.
+
+*Select a student in the directory to inspect their exact class recovery trajectory.*`;
       }
 
       // 2. Attendance / Remediation / Top 5

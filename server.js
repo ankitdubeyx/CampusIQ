@@ -60,7 +60,8 @@ const {
   generateMailtoUri
 } = require('./utils/emailGateway');
 const {
-  simulateStudentTrajectory
+  simulateStudentTrajectory,
+  calculateAttendanceRecovery
 } = require('./utils/simulator');
 const {
   processAdvisorChat
@@ -138,7 +139,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Normalize request URL for serverless environments (e.g. Vercel)
 app.use((req, res, next) => {
   if (req.url && !req.url.startsWith('/api') && req.url !== '/' && !req.url.startsWith('/login') && !req.url.startsWith('/dashboard') && !req.url.startsWith('/public')) {
-    const apiRoutes = ['/chat', '/students', '/analytics', '/translate-notice', '/send-email', '/simulate-what-if', '/languages', '/email-dispatches', '/personas', '/hierarchy', '/load-sample', '/reset', '/upload'];
+    const apiRoutes = ['/chat', '/students', '/analytics', '/translate-notice', '/send-email', '/simulate-what-if', '/attendance-recovery', '/languages', '/email-dispatches', '/personas', '/hierarchy', '/load-sample', '/reset', '/upload'];
     if (apiRoutes.some(r => req.url.startsWith(r))) {
       req.url = '/api' + req.url;
     }
@@ -1251,6 +1252,32 @@ app.post('/api/simulate-what-if', (req, res) => {
     res.status(500).json({
       success: false,
       error: `Failed to run what-if simulation: ${err.message}`
+    });
+  }
+});
+
+/**
+ * GET /api/attendance-recovery
+ * Computes statutory attendance recovery requirements
+ * Query parameters:
+ *  - pct: current attendance percentage (default: 75)
+ *  - total: total lectures conducted to date (default: 60)
+ *  - target: statutory threshold decimal (default: 0.75 for 75%)
+ */
+app.get('/api/attendance-recovery', (req, res) => {
+  try {
+    const pct = parseFloat(req.query.pct) || 75;
+    const total = parseInt(req.query.total, 10) || 60;
+    const target = parseFloat(req.query.target) || 0.75;
+    const recovery = calculateAttendanceRecovery(pct, total, target);
+    res.json({
+      success: true,
+      recovery
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      error: `Attendance recovery calculation failed: ${err.message}`
     });
   }
 });
