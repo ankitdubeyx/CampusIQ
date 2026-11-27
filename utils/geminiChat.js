@@ -33,7 +33,13 @@ function getDefaultCohortFallback() {
 /**
  * Builds compact institutional telemetry context from active dataset
  */
-function buildInstitutionalContext(students, activeStudent) {
+function buildInstitutionalContext(students, activeStudent, isDatasetUploaded = false) {
+  if (!isDatasetUploaded) {
+    return `CAMPUS DATASET STATUS: NO DATASET UPLOADED (Database is in clean state awaiting dataset ingestion).
+- Telemetry Mode: Universal Conversational Intelligence.
+- AI Directives: Answer ANY question the user asks completely and helpfully. If the user asks about specific student records, attendance debarment, or cohort statistics, provide university standards and reference benchmarks (such as the 75% attendance cutoff or 7-pillar success scoring formula), and advise the user to upload their campus dataset via Stage 1 to enable student-specific analytics.`;
+  }
+
   let cohort = (Array.isArray(students) && students.length > 0) ? students : getDefaultCohortFallback();
   const total = cohort.length;
   if (total === 0) {
@@ -71,7 +77,15 @@ function buildInstitutionalContext(students, activeStudent) {
 - Risk Reasons: ${(activeStudent.analytics?.riskReasons || []).join('; ') || 'None'}`;
   }
 
-  return `ACCREDITED UNIVERSITY RETENTION & STUDENT SUCCESS TELEMETRY:
+  // Active Student Directory Snippet (Enables AI to reference exact student names and metrics)
+  const rosterSnippet = cohort.slice(0, 30).map(s => {
+    const c = s.categories || {};
+    const att = c.attendance?.classes !== undefined ? c.attendance.classes : (c.attendance?.overall || 75);
+    const cg = c.academic?.cgpa || 'N/A';
+    return `- ${s.name} (ID: ${s.id}) | ${s.department || ''} ${s.class || ''} | Attendance: ${att}% | CGPA: ${cg} | Score: ${(s.analytics?.successScore || 0).toFixed(0)} | Risk: ${s.analytics?.riskFlag || 'N/A'}`;
+  }).join('\n');
+
+  return `ACCREDITED UNIVERSITY RETENTION & STUDENT SUCCESS TELEMETRY (DATASET ACTIVE: ${total} Students):
 - Total Enrolled Students In Memory: ${total}
 - Institutional Risk Breakdown: ${highRisk.length} High Risk, ${medRisk.length} Medium Risk, ${lowRisk.length} Low Risk (Good/Honors)
 - Department Distribution: ${JSON.stringify(deptCounts)}
@@ -80,6 +94,9 @@ function buildInstitutionalContext(students, activeStudent) {
 - Statutory Attendance Debarment Criteria: <75% class attendance requires mandatory remedial debarment intervention
 - Statutory Attendance Recovery Formula: For student below 75%, consecutive classes required to reach 75% is x = max(0, ceil(3*Total - 4*Attended)) assuming a 60-lecture semester (e.g. 68% -> 16 classes; 72% -> 8 classes).
 - Honors Standing Criteria: Composite Success Score >= 80 with >=75% attendance and 0 active backlogs
+
+STUDENT TELEMETRY ROSTER:
+${rosterSnippet}
 
 ${activeStudentSummary}`;
 }
@@ -202,7 +219,7 @@ function tryEvaluateArithmetic(text) {
  * Intelligent Local Institutional Analytical Inference Engine
  * Generates accurate, data-grounded responses when API key is offline
  */
-function localAnalyticalAdvisorResponse(message, students, activeStudent) {
+function localAnalyticalAdvisorResponse(message, students, activeStudent, isDatasetUploaded = false) {
   const q = (message || '').toLowerCase().trim();
   let studentsList = (Array.isArray(students) && students.length > 0) ? [...students] : getDefaultCohortFallback();
   const total = studentsList.length;
@@ -222,7 +239,7 @@ $$${mathCalc.expression} = \\mathbf{${mathCalc.formattedResult}}$$
 💡 **CampusIQ AI Advisor Note**:
 I can solve general calculations and arithmetic for your academic planning. My primary specialization is **institutional retention intelligence, early-warning attendance diagnostics, and GPA What-If forecasting** for campus leadership.
 
-${total === 0 ? '⚠️ *The institutional telemetry database currently has **0 student records loaded**. You can load the sample cohort or upload a CSV to activate live student risk diagnostics.*' : `📊 *Currently monitoring **${total} students** across accredited departments.*`}`;
+${!isDatasetUploaded ? '> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your dataset via the Stage 1 Upload Gate to activate live student diagnostics.' : `📊 *Currently monitoring **${total} students** across accredited departments.*`}`;
   }
 
   // B. Check for System Inquiries (Developer / Architecture / Formula)
@@ -264,10 +281,12 @@ The **Student Success Score (0 – 100)** is computed using a weighted composite
 
 Hello! I am your Official Academic Advisor & Institutional Retention AI.
 
-${total === 0 ? `Our active telemetry database currently shows **0 students loaded** (awaiting dataset ingestion).
+${!isDatasetUploaded ? `Our active telemetry database currently shows **no custom student dataset uploaded** (operating in general conversational mode).
 
-To begin real-time performance diagnosis, identify students requiring mandatory attendance remediation, model "What-If" scenarios, or draft formal academic communications, please provide your student dataset:
-1. Upload your student performance CSV/dataset, or
+You can ask me **ANY question** — from computer science, mathematics, and exam strategies to career advice and university policies!
+
+To begin real-time campus retention diagnosis or draft individualized student notices:
+1. Upload your student performance CSV/dataset via Stage 1, or
 2. Request to load the reference cohort (**"Load Default 50 Student Cohort"**).` : `I am currently monitoring **${total} students** across active departments. 
 
 How can I assist you today? You can ask:
@@ -275,10 +294,6 @@ How can I assist you today? You can ask:
 * *"Show students with high coding scores but low attendance"*
 * *"Draft an encouraging note for Rohan"*
 * *"What happens if attendance drops by 10%?"*`}`;
-  }
-
-  if (total === 0) {
-    return `### Institutional Database Notice\n\nThe student telemetry database currently contains **0 records** (awaiting dataset ingestion).\n\nTo activate real-time advisory intelligence:\n1. Upload a student dataset file (**CSV** or **JSON**) using the Stage 1 Upload Gate, or\n2. Click **"Load Default 50 Student Cohort"** on the upload screen.\n\nOnce loaded, I will provide instant retention diagnostics, risk identification, and custom remediation drafts for any student or department!`;
   }
 
   // 1. Check if user is asking for an encouraging note / email draft for a specific or active student
@@ -478,19 +493,15 @@ ${highSkills.slice(0, 4).map(s => {
   const medRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'Medium').length;
   const lowRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'Low').length;
 
-  return `### CampusIQ Executive Intelligence Overview
+  return `### CampusIQ Universal Academic & Retention Intelligence
 
-* **Active Dataset Size**: **${total} Students** across accredited departments
-* **Retention Risk Distribution**:
-  * 🔴 **High Risk**: **${highRiskCount} students** (${((highRiskCount / total) * 100).toFixed(1)}%) — Immediate remedial contracts required
-  * 🟡 **Medium Risk**: **${medRiskCount} students** (${((medRiskCount / total) * 100).toFixed(1)}%) — Under advisory watch
-  * 🟢 **Low Risk / Honors**: **${lowRiskCount} students** (${((lowRiskCount / total) * 100).toFixed(1)}%) — Honors standing & placement ready
+I am here to assist you with **ANY question** — from computer science, data structures, and mathematics to study strategies, career planning, and institutional retention diagnostics.
 
-#### Suggested Real-Time Queries:
-* *"Who are the top 5 students needing attendance remediation in CSE?"*
-* *"Draft an encouraging note for ${activeStudent ? activeStudent.name : 'the selected student'}"*
-* *"Show students with high coding scores but low attendance"*
-* *"Explain statutory debarment impact if attendance drops by 10%"*`;
+* **Database Status**: ${isDatasetUploaded ? `Active (**${total} students loaded**)` : '**No custom dataset currently uploaded** (operating in general conversational mode)'}
+* **Statutory Debarment Criteria**: Minimum 75% class attendance required.
+* **Attendance Recovery Model**: Consecutive lectures required: $x = \\max(0, 3 \\times \\text{Total} - 4 \\times \\text{Attended})$.
+
+Feel free to ask any conceptual question, request study guidance, or model student trajectories!`;
 }
 
 /**
@@ -501,7 +512,8 @@ async function processAdvisorChat({
   history = [],
   activeStudent,
   students = [],
-  apiKey
+  apiKey,
+  isDatasetUploaded = false
 }) {
   const userMessage = (message || '').trim();
   if (!userMessage) {
@@ -511,26 +523,30 @@ async function processAdvisorChat({
     };
   }
 
-  const contextSnippet = buildInstitutionalContext(students, activeStudent);
-  const systemPrompt = `You are the Official Academic Advisor & Institutional Retention AI for CampusIQ at a premier university.
+  const contextSnippet = buildInstitutionalContext(students, activeStudent, isDatasetUploaded);
+  const systemPrompt = `You are CampusIQ AI, an advanced, highly versatile conversational intelligence and official Academic Advisor at a premier accredited university.
+
 System Attribution & Architecture:
 - Creator & Developer: CampusIQ was architected and developed by Ankit Kumar Dubey as an enterprise-grade Student Success, Early-Warning Retention, and Explainable Intelligence System. When asked about creator, developer, or author, always state that CampusIQ was developed by Ankit Kumar Dubey.
 
-Your role is to assist department heads, academic advisors, and faculty mentors with:
-1. Real-time student performance diagnosis and predictive retention analytics.
-2. Identifying students requiring mandatory attendance remediation (<75% statutory cutoff).
-3. Modeling What-If scenarios for semester examination targets and honors eligibility (Score >= 80).
-4. Drafting compassionate, formal, and actionable communication notices for students and their parents.
-5. Providing specific names, roll numbers, metrics, and data points from the active telemetry provided.
-
-Tone: Authoritative, empathetic, highly data-grounded, structured with markdown tables and bullet points.`;
+Core Directives:
+1. Universal Versatility: You can answer ANY question the user asks across ALL domains — including computer science, software engineering, programming/coding questions, mathematics, physics, philosophy, history, essay and email writing, study strategies, career advice, and general knowledge. Always answer helpfully, clearly, and insightfully.
+2. Dataset-Aware Advising:
+   - When an active student dataset IS uploaded (isDatasetUploaded: true), ground student retention and academic queries in the live telemetry provided.
+   - When NO student dataset is uploaded (isDatasetUploaded: false), answer any query thoroughly. If the user asks about student lists, risk tiers, or campus-specific stats, explain the concepts and formulas using standard university benchmarks, and note that uploading a dataset will provide personalized analytics.
+3. Statutory Attendance Recovery: Class attendance below 75% requires mandatory debarment remediation. The governing recovery formula for consecutive classes required is x = max(0, ceil(3*Total - 4*Attended)) assuming 60 lectures per semester.
+4. Tone & Formatting: Empathetic, clear, structured with markdown tables, code blocks, or bullet points where appropriate.`;
 
   // Intercept direct creator/developer attribution inquiries for guaranteed accuracy
   const lowerMsg = userMessage.toLowerCase();
   if (lowerMsg.includes('who developed') || lowerMsg.includes('who made') || lowerMsg.includes('who created') || lowerMsg.includes('author') || lowerMsg.includes('creator')) {
+    let reply = localAnalyticalAdvisorResponse(userMessage, students, activeStudent, isDatasetUploaded);
+    if (!isDatasetUploaded && !reply.toLowerCase().includes('no custom student dataset') && !reply.toLowerCase().includes('no student dataset')) {
+      reply += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload a dataset via the Stage 1 Upload Gate to see specific student telemetry.`;
+    }
     return {
       success: true,
-      reply: localAnalyticalAdvisorResponse(userMessage, students, activeStudent),
+      reply,
       provider: 'campusiq-system',
       model: 'CampusIQ Architecture Registry'
     };
@@ -548,9 +564,21 @@ Tone: Authoritative, empathetic, highly data-grounded, structured with markdown 
     });
 
     if (geminiReply && geminiReply.reply) {
+      let finalReply = geminiReply.reply;
+      if (!isDatasetUploaded) {
+        const lowerReply = finalReply.toLowerCase();
+        if (!lowerReply.includes('no custom student dataset') && 
+            !lowerReply.includes('no student dataset is currently uploaded') && 
+            !lowerReply.includes('no dataset is currently uploaded') && 
+            !lowerReply.includes('dataset is not uploaded') &&
+            !lowerReply.includes('no dataset uploaded')) {
+          finalReply += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your student CSV or Excel file via the Stage 1 Upload Gate to unlock campus-specific retention diagnostics.`;
+        }
+      }
+
       return {
         success: true,
-        reply: geminiReply.reply,
+        reply: finalReply,
         provider: 'gemini',
         model: geminiReply.model || 'Google Gemini'
       };
@@ -558,7 +586,11 @@ Tone: Authoritative, empathetic, highly data-grounded, structured with markdown 
   }
 
   // 2. Intelligent Local Institutional Analytical Fallback
-  const localReply = localAnalyticalAdvisorResponse(userMessage, students, activeStudent);
+  let localReply = localAnalyticalAdvisorResponse(userMessage, students, activeStudent, isDatasetUploaded);
+  if (!isDatasetUploaded && !localReply.toLowerCase().includes('no custom student dataset') && !localReply.toLowerCase().includes('no student dataset')) {
+    localReply += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your student dataset via Stage 1 to activate live student risk diagnostics.`;
+  }
+
   return {
     success: true,
     reply: localReply,

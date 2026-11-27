@@ -1352,14 +1352,32 @@ app.post('/api/attendance-recovery', (req, res) => {
  */
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message, history = [], activeStudentId, activeStudent, apiKey, students: clientStudents } = req.body;
-    let enrichedCohort = getEnrichedStudents();
+    const { 
+      message, 
+      history = [], 
+      activeStudentId, 
+      activeStudent, 
+      apiKey, 
+      students: clientStudents,
+      isDatasetUploaded: clientDatasetUploaded 
+    } = req.body;
 
-    // If client supplied students in request payload (e.g. uploaded in browser or on stateless serverless), prioritize them
-    if (clientStudents && Array.isArray(clientStudents) && clientStudents.length > 0) {
+    let serverEnriched = getEnrichedStudents();
+    const hasClientStudents = Array.isArray(clientStudents) && clientStudents.length > 0;
+    const hasServerStudents = Array.isArray(serverEnriched) && serverEnriched.length > 0;
+
+    // Detect if an actual student dataset has been uploaded
+    const isDatasetUploaded = typeof clientDatasetUploaded === 'boolean'
+      ? clientDatasetUploaded
+      : (hasClientStudents || hasServerStudents);
+
+    let enrichedCohort = [];
+    if (hasClientStudents) {
       enrichedCohort = clientStudents.map((s, idx) => s.analytics ? s : enrichStudent(normalizeStudentRecord(s, idx + 1)));
-    } else if (enrichedCohort.length === 0) {
-      // Gracefully load reference cohort if in-memory database is empty, so AI always has rich academic context
+    } else if (hasServerStudents) {
+      enrichedCohort = serverEnriched;
+    } else {
+      // If dataset is not uploaded, load reference sample cohort for illustration/benchmarks
       try {
         const samplePath = path.join(__dirname, 'data', 'default-students.json');
         if (fs.existsSync(samplePath)) {
@@ -1396,7 +1414,8 @@ app.post('/api/chat', async (req, res) => {
       history,
       activeStudent: targetActiveStudent,
       students: enrichedCohort,
-      apiKey: resolvedApiKey
+      apiKey: resolvedApiKey,
+      isDatasetUploaded
     });
 
     res.json(result);

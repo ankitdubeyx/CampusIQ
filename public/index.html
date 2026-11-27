@@ -7969,7 +7969,7 @@ Authorized by: Department Head & Mentorship Advisory Council`;
      * Operates completely client-side when the backend server or Vercel API
      * is temporarily unreachable, ensuring ZERO chat disruption for advisors.
      */
-    function generateClientSideAdvisorResponse(message, cohort, activeStudent) {
+    function generateClientSideAdvisorResponse(message, cohort, activeStudent, isDatasetUploaded = false) {
       const q = (message || '').toLowerCase().trim();
       const studentsList = Array.isArray(cohort) ? cohort : [];
       const total = studentsList.length;
@@ -7989,7 +7989,7 @@ $$${mathCalc.expression} = \\mathbf{${mathCalc.formattedResult}}$$
 💡 **CampusIQ AI Advisor Note**:
 I can solve general calculations and arithmetic for your academic planning. My primary specialization is **institutional retention intelligence, early-warning attendance diagnostics, and GPA What-If forecasting** for campus leadership.
 
-${total === 0 ? '⚠️ *The institutional telemetry database currently has **0 student records loaded**. Click below or upload a CSV to activate live student risk diagnostics.*\n\n[ACTION:LOAD_SAMPLE]' : `📊 *Currently monitoring **${total} students** across accredited departments.*`}`;
+${!isDatasetUploaded ? '> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your dataset via Stage 1 to activate live student diagnostics.' : `📊 *Currently monitoring **${total} students** across accredited departments.*`}`;
       }
 
       // B. Load Sample Cohort Command
@@ -8043,23 +8043,19 @@ The **Student Success Score (0 – 100)** is computed using a weighted composite
 
 Hello! I am your Official Academic Advisor & Institutional Retention AI.
 
-${total === 0 ? `Our active telemetry database currently shows **0 students loaded** (awaiting dataset ingestion).
+${!isDatasetUploaded ? `Our active telemetry database currently shows **no custom student dataset uploaded** (operating in general conversational mode).
 
-To begin real-time performance diagnosis, identify students requiring mandatory attendance remediation, model "What-If" scenarios, or draft formal academic communications, please provide your student dataset:
-1. Upload your student performance CSV/dataset, or
-2. Click below to load the reference cohort immediately:
+You can ask me **ANY question** — from computer science, mathematics, and exam strategies to career advice and university policies!
 
-[ACTION:LOAD_SAMPLE]` : `I am currently monitoring **${total} students** across active departments. 
+To begin real-time campus retention diagnosis or draft individualized student notices:
+1. Upload your student performance CSV/dataset via Stage 1, or
+2. Request to load the reference cohort (**"Load Default 50 Student Cohort"**).` : `I am currently monitoring **${total} students** across active departments. 
 
 How can I assist you today? You can ask:
 * *"Who are the top 5 students needing attendance remediation in CSE?"*
 * *"Show students with high coding scores but low attendance"*
 * *"Draft an encouraging note for Rohan"*
 * *"What happens if attendance drops by 10%?"*`}`;
-      }
-
-      if (total === 0) {
-        return `### Institutional Database Notice\n\nThe student telemetry database currently contains **0 records** (awaiting dataset ingestion).\n\nTo activate real-time advisory intelligence:\n1. Upload a student dataset file (**CSV** or **JSON**) using the Stage 1 Upload Gate, or\n2. Click the button below to load the default 50-student engineering cohort:\n\n[ACTION:LOAD_SAMPLE]\n\nOnce loaded, I will provide instant retention diagnostics, risk identification, and custom remediation drafts for any student or department!`;
       }
 
       // 1. Check if user is asking for an encouraging note / email draft for a specific or active student
@@ -8302,19 +8298,21 @@ ${highSkills.slice(0, 4).map(s => {
       const medRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'Medium').length;
       const lowRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'Low').length;
 
-      return `### CampusIQ Executive Intelligence Overview
+      // 6. Universal General Response Fallback
+      let finalOverview = `### CampusIQ Universal Academic & Retention Intelligence
 
-* **Active Dataset Size**: **${total} Students** across accredited departments
-* **Retention Risk Distribution**:
-  * 🔴 **High Risk**: **${highRiskCount} students** (${((highRiskCount / total) * 100).toFixed(1)}%) — Immediate remedial contracts required
-  * 🟡 **Medium Risk**: **${medRiskCount} students** (${((medRiskCount / total) * 100).toFixed(1)}%) — Under advisory watch
-  * 🟢 **Low Risk / Honors**: **${lowRiskCount} students** (${((lowRiskCount / total) * 100).toFixed(1)}%) — Honors standing & placement ready
+I am here to assist you with **ANY question** — from computer science, data structures, and mathematics to study strategies, career planning, and institutional retention diagnostics.
 
-#### Suggested Real-Time Queries:
-* *"Who are the top 5 students needing attendance remediation in CSE?"*
-* *"Draft an encouraging note for ${activeStudent ? activeStudent.name : 'the selected student'}"*
-* *"Show students with high coding scores but low attendance"*
-* *"Explain statutory debarment impact if attendance drops by 10%"*`;
+* **Database Status**: ${isDatasetUploaded ? `Active (**${total} students loaded**)` : '**No custom dataset currently uploaded** (operating in general conversational mode)'}
+* **Statutory Debarment Criteria**: Minimum 75% class attendance required.
+* **Attendance Recovery Model**: Consecutive lectures required: $x = \\max(0, 3 \\times \\text{Total} - 4 \\times \\text{Attended})$.
+
+Feel free to ask any conceptual question, request study guidance, or model student trajectories!`;
+
+      if (!isDatasetUploaded) {
+        finalOverview += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload a dataset via Stage 1 to activate live student risk diagnostics.`;
+      }
+      return finalOverview;
     }
 
     function openApiKeyConfigModal() {
@@ -8384,15 +8382,18 @@ ${highSkills.slice(0, 4).map(s => {
       contents.push({ role: 'user', parts: [{ text: message }] });
 
       const total = (currentStudents || []).length;
-      let telemetryContext = total > 0 ? `Total Enrolled Students: ${total}` : 'Total Enrolled Students: 50 (Reference)';
+      let telemetryContext = isDatasetUploaded 
+        ? `CAMPUS DATASET STATUS: ACTIVE (${total} Students Loaded in Memory)` 
+        : 'CAMPUS DATASET STATUS: NOT UPLOADED (Database is in clean 0-student state awaiting dataset ingestion)';
       if (activeStudent) {
         const cat = activeStudent.categories || {};
         telemetryContext += `\nInspected Student: ${activeStudent.name} (${activeStudent.id}), Dept: ${activeStudent.department}, Attendance: ${cat.attendance?.classes || 75}%, Success Score: ${activeStudent.analytics?.successScore || 70}`;
       }
 
-      const systemPrompt = `You are the Official Academic Advisor & Institutional Retention AI for CampusIQ.
-Provide retention diagnostics, attendance recovery (<75% statutory debarment cutoff), and actionable student remediation drafts.
-[CAMPUS TELEMETRY]\n${telemetryContext}`;
+      const systemPrompt = `You are CampusIQ AI, an advanced, highly versatile conversational intelligence and official Academic Advisor created by Ankit Kumar Dubey.
+You can answer ANY question the user asks across all domains — computer science, programming/coding, mathematics, physics, history, philosophy, writing, exam preparation, career advice, and general knowledge.
+If no student dataset is uploaded (isDatasetUploaded: false), answer any query thoroughly, and use general university benchmarks when academic topics are discussed.
+If asked about creator or developer, always attribute CampusIQ to Ankit Kumar Dubey.`;
 
       for (const model of candidateModels) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -8404,7 +8405,7 @@ Provide retention diagnostics, attendance recovery (<75% statutory debarment cut
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
+              systemInstruction: { parts: [{ text: `${systemPrompt}\n\n[LIVE CAMPUS TELEMETRY]\n${telemetryContext}` }] },
               contents,
               generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
             })
@@ -8413,7 +8414,16 @@ Provide retention diagnostics, attendance recovery (<75% statutory debarment cut
           if (res.ok) {
             const data = await res.json();
             const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text && text.trim().length > 5) return text.trim();
+            if (text && text.trim().length > 5) {
+              let reply = text.trim();
+              if (!isDatasetUploaded) {
+                const lower = reply.toLowerCase();
+                if (!lower.includes('no custom student dataset') && !lower.includes('no student dataset')) {
+                  reply += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your student dataset via Stage 1 to activate live student risk diagnostics.`;
+                }
+              }
+              return reply;
+            }
           }
         } catch (e) {
           console.warn(`[Browser Gemini API ${model}]`, e.message);
@@ -8453,6 +8463,7 @@ Provide retention diagnostics, attendance recovery (<75% statutory debarment cut
       if (stream) stream.scrollTop = stream.scrollHeight;
 
       try {
+        const isDatasetUploaded = Array.isArray(students) && students.length > 0;
         const targetStudent = (students || []).find(s => s.id === activeStudentId) || null;
         let replyText = '';
         let provider = 'gemini';
@@ -8467,7 +8478,8 @@ Provide retention diagnostics, attendance recovery (<75% statutory debarment cut
               history: chatConversationHistory,
               activeStudentId: activeStudentId,
               activeStudent: targetStudent,
-              students: (students && students.length > 0) ? students.slice(0, 50) : null,
+              students: isDatasetUploaded ? students.slice(0, 50) : null,
+              isDatasetUploaded: isDatasetUploaded,
               apiKey: clientApiKey || undefined
             })
           });
@@ -8486,7 +8498,7 @@ Provide retention diagnostics, attendance recovery (<75% statutory debarment cut
         // Direct browser Gemini call if client provided key and network failed
         if (!replyText && clientApiKey) {
           try {
-            replyText = await callGeminiDirectFromBrowser(text, chatConversationHistory, clientApiKey, students, targetStudent);
+            replyText = await callGeminiDirectFromBrowser(text, chatConversationHistory, clientApiKey, students, targetStudent, isDatasetUploaded);
             if (replyText) provider = 'gemini';
           } catch (directErr) {
             console.warn('Direct client Gemini call failed:', directErr);
@@ -8495,7 +8507,7 @@ Provide retention diagnostics, attendance recovery (<75% statutory debarment cut
 
         // Zero-Disruption Fallback: If server is offline, cold-booting, or on Android asset, run in-browser AI immediately
         if (!replyText) {
-          replyText = generateClientSideAdvisorResponse(text, students, targetStudent);
+          replyText = generateClientSideAdvisorResponse(text, students, targetStudent, isDatasetUploaded);
           provider = 'client-advisor';
         }
 
