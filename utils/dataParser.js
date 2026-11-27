@@ -525,8 +525,8 @@ function inferPersona(cgpa, attendance, placementScore, codingScore) {
  * @returns {Object} Standardized student record
  */
 function normalizeStudentRecord(raw, index = 1, customMapping = null) {
-  // If already nested with categories, validate and return
-  if (raw.categories && raw.categories.academic) {
+  // If already nested with complete 7 categories, validate and return
+  if (raw.categories && raw.categories.academic && raw.categories.placement && raw.categories.attendance && raw.categories.skills && raw.categories.lms && raw.categories.engagement && raw.categories.feedback) {
     return {
       id: raw.id || `STU${String(index).padStart(3, '0')}`,
       name: raw.name || `Student ${index}`,
@@ -549,30 +549,43 @@ function normalizeStudentRecord(raw, index = 1, customMapping = null) {
     };
   }
 
+  // Flatten any partial categories for seamless universal extraction
+  const sourceRaw = { ...raw };
+  if (raw && raw.categories && typeof raw.categories === 'object') {
+    const c = raw.categories;
+    if (c.academic) Object.assign(sourceRaw, c.academic);
+    if (c.attendance) Object.assign(sourceRaw, c.attendance);
+    if (c.placement) Object.assign(sourceRaw, c.placement);
+    if (c.skills) Object.assign(sourceRaw, c.skills);
+    if (c.lms) Object.assign(sourceRaw, c.lms);
+    if (c.engagement) Object.assign(sourceRaw, c.engagement);
+    if (c.feedback) Object.assign(sourceRaw, c.feedback);
+  }
+
   // Universal Field Extraction with Custom Mapping & Fuzzy Synonyms
   const getField = (targetField, synonymsList, fallback = '') => {
     // 1. If explicit custom mapping is provided
     if (customMapping && typeof customMapping === 'object') {
       for (const [rawKey, mappedTarget] of Object.entries(customMapping)) {
-        if (mappedTarget === targetField && raw[rawKey] !== undefined && raw[rawKey] !== '') {
-          return cleanUniversalValue(raw[rawKey], targetField, fallback);
+        if (mappedTarget === targetField && sourceRaw[rawKey] !== undefined && sourceRaw[rawKey] !== '') {
+          return cleanUniversalValue(sourceRaw[rawKey], targetField, fallback);
         }
       }
     }
 
     // 2. Direct synonym match
     for (const k of synonymsList) {
-      if (raw[k] !== undefined && raw[k] !== '') {
-        return cleanUniversalValue(raw[k], targetField, fallback);
+      if (sourceRaw[k] !== undefined && sourceRaw[k] !== '') {
+        return cleanUniversalValue(sourceRaw[k], targetField, fallback);
       }
     }
 
     // 3. Dynamic header fuzzy match across all raw keys in the row
-    const rawKeys = Object.keys(raw);
+    const rawKeys = Object.keys(sourceRaw);
     for (const rk of rawKeys) {
       const match = matchHeaderToSchema(rk);
-      if (match && match.field === targetField && raw[rk] !== undefined && raw[rk] !== '') {
-        return cleanUniversalValue(raw[rk], targetField, fallback);
+      if (match && match.field === targetField && sourceRaw[rk] !== undefined && sourceRaw[rk] !== '') {
+        return cleanUniversalValue(sourceRaw[rk], targetField, fallback);
       }
     }
 

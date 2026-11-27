@@ -8,27 +8,50 @@
  * ==============================================================================
  */
 
+const fs = require('fs');
+const path = require('path');
+const { calculateAttendanceRecovery } = require('./simulator');
+
+/**
+ * Loads default fallback cohort if needed
+ */
+function getDefaultCohortFallback() {
+  try {
+    const samplePath = path.join(__dirname, '..', 'data', 'default-students.json');
+    if (fs.existsSync(samplePath)) {
+      const raw = JSON.parse(fs.readFileSync(samplePath, 'utf8'));
+      const { enrichStudent } = require('./scoring');
+      const { normalizeStudentRecord } = require('./dataParser');
+      return raw.map((s, idx) => enrichStudent(normalizeStudentRecord(s, idx + 1)));
+    }
+  } catch (e) {
+    console.warn('[Cohort Fallback Error]', e.message);
+  }
+  return [];
+}
+
 /**
  * Builds compact institutional telemetry context from active dataset
  */
 function buildInstitutionalContext(students, activeStudent) {
-  const total = students.length;
+  let cohort = (Array.isArray(students) && students.length > 0) ? students : getDefaultCohortFallback();
+  const total = cohort.length;
   if (total === 0) {
     return 'Dataset status: Empty (0 students loaded in database). Prompt the user to upload a dataset or load the sample cohort.';
   }
 
-  const highRisk = students.filter(s => s.analytics?.riskFlag === 'High');
-  const medRisk = students.filter(s => s.analytics?.riskFlag === 'Medium');
-  const lowRisk = students.filter(s => s.analytics?.riskFlag === 'Low');
+  const highRisk = cohort.filter(s => s.analytics?.riskFlag === 'High');
+  const medRisk = cohort.filter(s => s.analytics?.riskFlag === 'Medium');
+  const lowRisk = cohort.filter(s => s.analytics?.riskFlag === 'Low');
 
   const deptCounts = {};
-  students.forEach(s => {
+  cohort.forEach(s => {
     const dept = s.department || 'General';
     deptCounts[dept] = (deptCounts[dept] || 0) + 1;
   });
 
-  const avgScore = (students.reduce((acc, s) => acc + (s.analytics?.successScore || 0), 0) / total).toFixed(1);
-  const avgAttn = (students.reduce((acc, s) => {
+  const avgScore = (cohort.reduce((acc, s) => acc + (s.analytics?.successScore || 0), 0) / total).toFixed(1);
+  const avgAttn = (cohort.reduce((acc, s) => {
     const a = s.categories?.attendance?.classes !== undefined ? s.categories.attendance.classes : (s.categories?.attendance?.overall || 75);
     return acc + a;
   }, 0) / total).toFixed(1);
@@ -62,12 +85,16 @@ ${activeStudentSummary}`;
 }
 
 /**
- * Calls Google Gemini API (gemini-3.5-flash-lite / gemini-3.5-flash)
+ * Calls Google Gemini API (gemini-flash-lite-latest / gemini-3.5-flash-lite / gemini-3.1-flash-lite)
  */
 async function callGeminiChatAPI({ apiKey, message, history = [], systemPrompt, contextSnippet }) {
   if (!apiKey) return null;
 
-  const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+  const candidateModels = [
+    'gemini-flash-lite-latest',
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite'
+  ];
 
   // Format multi-turn contents
   const contents = [];
@@ -95,7 +122,7 @@ async function callGeminiChatAPI({ apiKey, message, history = [], systemPrompt, 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000); // 15-second timeout for serverless stability
+      const timeout = setTimeout(() => controller.abort(), 12000); // 12-second timeout per model
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -108,7 +135,7 @@ async function callGeminiChatAPI({ apiKey, message, history = [], systemPrompt, 
           contents,
           generationConfig: {
             temperature: 0.3,
-            maxOutputTokens: 1000
+            maxOutputTokens: 1200
           }
         })
       });
@@ -177,7 +204,8 @@ function tryEvaluateArithmetic(text) {
  */
 function localAnalyticalAdvisorResponse(message, students, activeStudent) {
   const q = (message || '').toLowerCase().trim();
-  const total = students.length;
+  let studentsList = (Array.isArray(students) && students.length > 0) ? [...students] : getDefaultCohortFallback();
+  const total = studentsList.length;
 
   // A. Check for Arithmetic / Mathematical inquiries
   const mathCalc = tryEvaluateArithmetic(message);
@@ -204,7 +232,7 @@ ${total === 0 ? '⚠️ *The institutional telemetry database currently has **0 
 CampusIQ was architected and developed by **Ankit Kumar Dubey** as an enterprise-grade Student Success, Early-Warning Retention, and Explainable Intelligence System.
 
 * **Frontend**: Responsive Single-Page Application (HTML5, Tailwind CSS, Chart.js)
-* **Backend**: Express.js REST API with Google Gemini 3.5 AI integration
+* **Backend**: Express.js REST API with Google Gemini AI integration
 * **Mobile**: Native-wrapped Offline-first Android APK (classes.dex)
 * **Core Mission**: Proactively identifying students at risk of academic failure or debarment before semester examinations.`;
   }
@@ -259,15 +287,15 @@ How can I assist you today? You can ask:
     // Find mentioned student or active student
     let targetStudent = activeStudent;
     if (!targetStudent || q.includes('for ') || q.includes('note ') || q.includes('about ')) {
-      const matched = students.find(s => {
-        const full = s.name.toLowerCase();
+      const matched = studentsList.find(s => {
+        const full = (s.name || '').toLowerCase();
         const first = full.split(' ')[0];
         const id = (s.id || '').toLowerCase();
         return q.includes(full) || (first.length >= 3 && q.includes(first)) || (id && q.includes(id));
       });
       if (matched) targetStudent = matched;
     }
-    targetStudent = targetStudent || activeStudent || students[0];
+    targetStudent = targetStudent || activeStudent || studentsList[0];
 
     const cat = targetStudent.categories || {};
     const classAttn = cat.attendance?.classes !== undefined ? cat.attendance.classes : (cat.attendance?.overall || 75);
@@ -319,9 +347,53 @@ Sincerely,
 **Academic Counseling Committee**`;
   }
 
+  // 1.5. Statutory Attendance Recovery Calculation Inquiries
+  if (q.includes('recovery') || q.includes('how many classes') || q.includes('attendance needed') || q.includes('consecutive') || q.includes('statutory attendance') || q.includes('recover attendance')) {
+    let targetStudent = activeStudent;
+    if (!targetStudent && studentsList.length > 0) {
+      const found = studentsList.find(s => q.includes((s.name || '').toLowerCase()) || q.includes((s.id || '').toLowerCase()));
+      if (found) {
+        targetStudent = found;
+      } else {
+        targetStudent = studentsList.find(s => {
+          const att = s.categories?.attendance?.classes !== undefined ? s.categories.attendance.classes : (s.categories?.attendance?.overall || 75);
+          return att < 75;
+        }) || studentsList[0];
+      }
+    }
+
+    if (targetStudent) {
+      const cat = targetStudent.categories || {};
+      const curAttn = cat.attendance?.classes !== undefined ? cat.attendance.classes : (cat.attendance?.overall || 75);
+      const totalHeld = 60;
+      const calc75 = calculateAttendanceRecovery(curAttn, totalHeld, 0.75);
+      const calc80 = calculateAttendanceRecovery(curAttn, totalHeld, 0.80);
+
+      return `### 📋 Statutory Attendance Recovery Roadmap for ${targetStudent.name} (${targetStudent.id})
+
+**Current Attendance**: **${curAttn}%** (${calc75.zone.toUpperCase()} ZONE: ${calc75.zone === 'safe' ? 'Compliant' : 'Debarment Warning'})  
+**Department**: ${targetStudent.department || 'Engineering'} | **Class**: ${targetStudent.class || 'Section A'}
+
+---
+
+#### 📐 Mathematical Recovery Trajectory (Assuming ${totalHeld} Lectures Held To Date):
+* **Target 75% (Mandatory University Examination Eligibility)**:
+  ${calc75.consecutiveNeeded > 0
+    ? `🚨 **Must attend the next ${calc75.consecutiveNeeded} consecutive classes** without absence. This will bring attendance to **${calc75.newPct}%** (${calc75.newAttended}/${calc75.newTotal} classes).`
+    : `✅ **Statutory criteria satisfied**. Safe absence buffer: **${calc75.safeAbsenceBuffer} future class${calc75.safeAbsenceBuffer === 1 ? '' : 'es'}** can be missed while remaining at or above 75%.`}
+* **Target 80% (Placement & Campus Interview Clearance)**:
+  ${calc80.consecutiveNeeded > 0 ? `👉 Needs **${calc80.consecutiveNeeded} consecutive classes** to attain 80%.` : `✅ Already satisfies 80% campus drive benchmark.`}
+
+---
+
+#### ⚖️ Governing Formula:
+$$\\frac{\\text{Attended} + x}{\\text{Total} + x} \\ge 0.75 \\implies x = \\max(0, 3 \\times \\text{Total} - 4 \\times \\text{Attended})$$`;
+    }
+  }
+
   // 2. "Top 5" or "who needs attendance remediation" in CSE / department
   if (q.includes('attendance') || q.includes('remediation') || q.includes('top') || q.includes('risk') || q.includes('lowest')) {
-    let pool = [...students];
+    let pool = [...studentsList];
 
     // Check department filter
     if (q.includes('cse') || q.includes('computer science')) {
@@ -363,7 +435,7 @@ ${top5.map((s, idx) => {
 
   // 3. Honors standing / top performers inquiry
   if (q.includes('honor') || q.includes('best') || q.includes('highest') || q.includes('top scorer') || q.includes('rank 1')) {
-    const sorted = [...students].sort((a, b) => (b.analytics?.successScore || 0) - (a.analytics?.successScore || 0));
+    const sorted = [...studentsList].sort((a, b) => (b.analytics?.successScore || 0) - (a.analytics?.successScore || 0));
     const topHonors = sorted.slice(0, 5);
 
     return `### Academic Honors & High Placement Standing Roster
@@ -384,7 +456,7 @@ ${topHonors.map((s, idx) => {
 
   // 4. Low Attendance / High Skills Persona inquiry
   if (q.includes('skills') || q.includes('coding') || q.includes('hacker') || q.includes('persona')) {
-    const highSkills = students.filter(s => (s.categories?.skills?.codingAssessmentScore || 0) >= 80 && (s.categories?.attendance?.classes || s.categories?.attendance?.overall || 0) < 78);
+    const highSkills = studentsList.filter(s => (s.categories?.skills?.codingAssessmentScore || 0) >= 80 && (s.categories?.attendance?.classes || s.categories?.attendance?.overall || 0) < 78);
     const count = highSkills.length;
 
     return `### "Low Attendance / High Skills" Persona Breakdown
@@ -402,9 +474,9 @@ ${highSkills.slice(0, 4).map(s => {
   }
 
   // 5. General Campus Telemetry Summary & Guidance
-  const highRiskCount = students.filter(s => s.analytics?.riskFlag === 'High').length;
-  const medRiskCount = students.filter(s => s.analytics?.riskFlag === 'Medium').length;
-  const lowRiskCount = students.filter(s => s.analytics?.riskFlag === 'Low').length;
+  const highRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'High').length;
+  const medRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'Medium').length;
+  const lowRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'Low').length;
 
   return `### CampusIQ Executive Intelligence Overview
 
@@ -441,6 +513,9 @@ async function processAdvisorChat({
 
   const contextSnippet = buildInstitutionalContext(students, activeStudent);
   const systemPrompt = `You are the Official Academic Advisor & Institutional Retention AI for CampusIQ at a premier university.
+System Attribution & Architecture:
+- Creator & Developer: CampusIQ was architected and developed by Ankit Kumar Dubey as an enterprise-grade Student Success, Early-Warning Retention, and Explainable Intelligence System. When asked about creator, developer, or author, always state that CampusIQ was developed by Ankit Kumar Dubey.
+
 Your role is to assist department heads, academic advisors, and faculty mentors with:
 1. Real-time student performance diagnosis and predictive retention analytics.
 2. Identifying students requiring mandatory attendance remediation (<75% statutory cutoff).
@@ -450,7 +525,18 @@ Your role is to assist department heads, academic advisors, and faculty mentors 
 
 Tone: Authoritative, empathetic, highly data-grounded, structured with markdown tables and bullet points.`;
 
-  // 1. Attempt Gemini 2.5 API if key is available
+  // Intercept direct creator/developer attribution inquiries for guaranteed accuracy
+  const lowerMsg = userMessage.toLowerCase();
+  if (lowerMsg.includes('who developed') || lowerMsg.includes('who made') || lowerMsg.includes('who created') || lowerMsg.includes('author') || lowerMsg.includes('creator')) {
+    return {
+      success: true,
+      reply: localAnalyticalAdvisorResponse(userMessage, students, activeStudent),
+      provider: 'campusiq-system',
+      model: 'CampusIQ Architecture Registry'
+    };
+  }
+
+  // 1. Attempt Gemini API if key is available
   const resolvedKey = apiKey || process.env.GEMINI_API_KEY;
   if (resolvedKey) {
     const geminiReply = await callGeminiChatAPI({

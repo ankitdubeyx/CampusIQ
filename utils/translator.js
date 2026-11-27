@@ -90,7 +90,11 @@ async function callGeminiTranslation(text, targetLangObj, studentInfo) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
-  const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+  const candidateModels = [
+    'gemini-flash-lite-latest',
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite'
+  ];
   const systemPrompt = `You are the official Academic Advisory AI of a premier accredited Indian University.
 Translate the following Student Academic & Retention Intervention Notice into ${targetLangObj.name} (${targetLangObj.nativeName}).
 Guidelines:

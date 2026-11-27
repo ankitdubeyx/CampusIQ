@@ -2391,7 +2391,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h4 class="text-sm font-bold text-white leading-tight">CampusIQ AI Advisor</h4>
-            <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-brand-500/20 text-brand-300 border border-brand-400/30">Gemini 2.5</span>
+            <span id="chatHeaderBadge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-brand-500/20 text-brand-300 border border-brand-400/30">Gemini AI</span>
           </div>
           <p class="text-[11px] text-slate-300 flex items-center gap-1">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
@@ -2401,6 +2401,9 @@
       </div>
       
       <div class="flex items-center gap-1">
+        <button type="button" onclick="openApiKeyConfigModal()" class="w-8 h-8 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors" title="Configure Gemini API Key">
+          <span class="material-symbols-outlined text-base">vpn_key</span>
+        </button>
         <button type="button" onclick="clearChatHistory()" class="w-8 h-8 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors" title="Clear chat history">
           <span class="material-symbols-outlined text-base">delete_sweep</span>
         </button>
@@ -2468,6 +2471,43 @@
       </button>
     </form>
 
+  </div>
+
+  <!-- Gemini API Key Configuration Modal -->
+  <div id="geminiApiKeyModal" role="dialog" aria-modal="true" onclick="if(event.target === this) closeApiKeyConfigModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-scale-up">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-brand-600/30 border border-brand-500/40 text-brand-400 flex items-center justify-center">
+            <span class="material-symbols-outlined text-lg">vpn_key</span>
+          </span>
+          <div>
+            <h3 class="text-sm font-bold text-white leading-tight">Gemini API Key Settings</h3>
+            <p class="text-[11px] text-slate-400">Personal or institutional API key</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeApiKeyConfigModal()" class="w-7 h-7 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center">
+          <span class="material-symbols-outlined text-base">close</span>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col gap-3">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          CampusIQ connects to Google Gemini to power the Academic Advisor AI. By default, the system uses the institutional environment key. You can also supply a custom key below:
+        </p>
+        <div class="flex flex-col gap-1.5">
+          <label for="inputCustomGeminiKey" class="text-xs font-semibold text-slate-700">Google Gemini API Key</label>
+          <input type="password" id="inputCustomGeminiKey" placeholder="Paste your API key (AIzaSy...)" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:border-brand-600 outline-none font-mono text-slate-800 bg-slate-50 focus:bg-white transition-all">
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+          <span id="geminiKeyStatusText">No custom key saved (using system key)</span>
+          <button type="button" onclick="clearCustomGeminiKey()" class="text-rose-600 hover:underline font-medium">Remove Custom Key</button>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeApiKeyConfigModal()" class="px-3.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors">Cancel</button>
+        <button type="button" onclick="saveCustomGeminiKey()" class="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-semibold text-white transition-colors shadow-xs">Save Key</button>
+      </div>
+    </div>
   </div>
 
   <!-- Minimal Footer -->
@@ -8057,7 +8097,7 @@ All retention risk scores, attendance percentages, and mentor allocations are be
 CampusIQ was architected and developed by **Ankit Kumar Dubey** as an enterprise-grade Student Success, Early-Warning Retention, and Explainable Intelligence System.
 
 * **Frontend**: Responsive Single-Page Application (HTML5, Tailwind CSS, Chart.js)
-* **Backend**: Express.js REST API with Google Gemini 3.5 AI integration
+* **Backend**: Express.js REST API with Google Gemini AI integration
 * **Mobile**: Native-wrapped Offline-first Android APK (classes.dex)
 * **Core Mission**: Proactively identifying students at risk of academic failure or debarment before semester examinations.`;
       }
@@ -8363,6 +8403,111 @@ ${highSkills.slice(0, 4).map(s => {
 * *"Explain statutory debarment impact if attendance drops by 10%"*`;
     }
 
+    function openApiKeyConfigModal() {
+      const modal = document.getElementById('geminiApiKeyModal');
+      const input = document.getElementById('inputCustomGeminiKey');
+      const status = document.getElementById('geminiKeyStatusText');
+      const savedKey = localStorage.getItem('campusiq_gemini_api_key') || '';
+      if (input) input.value = savedKey;
+      if (status) {
+        status.textContent = savedKey ? `Custom key active (${savedKey.slice(0, 6)}...${savedKey.slice(-4)})` : 'No custom key saved (using system key)';
+      }
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+    window.openApiKeyConfigModal = openApiKeyConfigModal;
+
+    function closeApiKeyConfigModal() {
+      const modal = document.getElementById('geminiApiKeyModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+    window.closeApiKeyConfigModal = closeApiKeyConfigModal;
+
+    function saveCustomGeminiKey() {
+      const input = document.getElementById('inputCustomGeminiKey');
+      const key = input ? input.value.trim() : '';
+      if (key) {
+        localStorage.setItem('campusiq_gemini_api_key', key);
+        showToast('Gemini API key saved successfully!', 'check_circle');
+      } else {
+        localStorage.removeItem('campusiq_gemini_api_key');
+        showToast('Using system default Gemini API key', 'info');
+      }
+      closeApiKeyConfigModal();
+    }
+    window.saveCustomGeminiKey = saveCustomGeminiKey;
+
+    function clearCustomGeminiKey() {
+      localStorage.removeItem('campusiq_gemini_api_key');
+      const input = document.getElementById('inputCustomGeminiKey');
+      const status = document.getElementById('geminiKeyStatusText');
+      if (input) input.value = '';
+      if (status) status.textContent = 'No custom key saved (using system key)';
+      showToast('Custom key cleared. System key restored.', 'info');
+    }
+    window.clearCustomGeminiKey = clearCustomGeminiKey;
+
+    /**
+     * Direct browser Gemini API fallback for offline Android or direct client invocation
+     */
+    async function callGeminiDirectFromBrowser(message, history, apiKey, currentStudents, activeStudent) {
+      if (!apiKey) return null;
+      const candidateModels = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+      const contents = [];
+      (history || []).slice(-6).forEach(turn => {
+        if (turn.role && turn.text) {
+          contents.push({
+            role: turn.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: turn.text }]
+          });
+        }
+      });
+      contents.push({ role: 'user', parts: [{ text: message }] });
+
+      const total = (currentStudents || []).length;
+      let telemetryContext = total > 0 ? `Total Enrolled Students: ${total}` : 'Total Enrolled Students: 50 (Reference)';
+      if (activeStudent) {
+        const cat = activeStudent.categories || {};
+        telemetryContext += `\nInspected Student: ${activeStudent.name} (${activeStudent.id}), Dept: ${activeStudent.department}, Attendance: ${cat.attendance?.classes || 75}%, Success Score: ${activeStudent.analytics?.successScore || 70}`;
+      }
+
+      const systemPrompt = `You are the Official Academic Advisor & Institutional Retention AI for CampusIQ.
+Provide retention diagnostics, attendance recovery (<75% statutory debarment cutoff), and actionable student remediation drafts.
+[CAMPUS TELEMETRY]\n${telemetryContext}`;
+
+      for (const model of candidateModels) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 10000);
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
+            })
+          });
+          clearTimeout(timeout);
+          if (res.ok) {
+            const data = await res.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text && text.trim().length > 5) return text.trim();
+          }
+        } catch (e) {
+          console.warn(`[Browser Gemini API ${model}]`, e.message);
+        }
+      }
+      return null;
+    }
+
     async function submitChatMessage() {
       if (isChatWaiting) return;
       const input = document.getElementById('chatInputText');
@@ -8397,6 +8542,7 @@ ${highSkills.slice(0, 4).map(s => {
         const targetStudent = (students || []).find(s => s.id === activeStudentId) || null;
         let replyText = '';
         let provider = 'gemini';
+        const clientApiKey = (localStorage.getItem('campusiq_gemini_api_key') || '').trim();
 
         try {
           const resp = await fetch('/api/chat', {
@@ -8406,7 +8552,9 @@ ${highSkills.slice(0, 4).map(s => {
               message: text,
               history: chatConversationHistory,
               activeStudentId: activeStudentId,
-              activeStudent: targetStudent
+              activeStudent: targetStudent,
+              students: (students && students.length > 0) ? students.slice(0, 50) : null,
+              apiKey: clientApiKey || undefined
             })
           });
 
@@ -8418,7 +8566,17 @@ ${highSkills.slice(0, 4).map(s => {
             }
           }
         } catch (netErr) {
-          console.warn('Network call to /api/chat unreachable, activating in-browser advisor engine:', netErr);
+          console.warn('Network call to /api/chat unreachable, checking client-side fallbacks:', netErr);
+        }
+
+        // Direct browser Gemini call if client provided key and network failed
+        if (!replyText && clientApiKey) {
+          try {
+            replyText = await callGeminiDirectFromBrowser(text, chatConversationHistory, clientApiKey, students, targetStudent);
+            if (replyText) provider = 'gemini';
+          } catch (directErr) {
+            console.warn('Direct client Gemini call failed:', directErr);
+          }
         }
 
         // Zero-Disruption Fallback: If server is offline, cold-booting, or on Android asset, run in-browser AI immediately
@@ -8428,6 +8586,12 @@ ${highSkills.slice(0, 4).map(s => {
         }
 
         chatConversationHistory.push({ role: 'assistant', text: replyText });
+
+        // Update Header Badge
+        const headerBadge = document.getElementById('chatHeaderBadge');
+        if (headerBadge) {
+          headerBadge.textContent = provider.includes('gemini') ? 'Gemini AI' : 'CampusIQ Advisor';
+        }
 
         // 3. Append Assistant Message
         const assistantBubble = document.createElement('div');

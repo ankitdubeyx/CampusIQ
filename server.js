@@ -1347,25 +1347,56 @@ app.post('/api/attendance-recovery', (req, res) => {
 
 /**
  * POST /api/chat
- * Real-time conversational AI advisor powered by Gemini 2.5 Flash
- * with live institutional telemetry context injection.
+ * Real-time conversational AI advisor powered by Google Gemini (gemini-flash-lite-latest / gemini-3.5-flash-lite)
+ * with live institutional telemetry context injection and client-forwarded cohort awareness.
  */
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message, history = [], activeStudentId, activeStudent, apiKey } = req.body;
-    const enrichedCohort = getEnrichedStudents();
+    const { message, history = [], activeStudentId, activeStudent, apiKey, students: clientStudents } = req.body;
+    let enrichedCohort = getEnrichedStudents();
+
+    // If client supplied students in request payload (e.g. uploaded in browser or on stateless serverless), prioritize them
+    if (clientStudents && Array.isArray(clientStudents) && clientStudents.length > 0) {
+      enrichedCohort = clientStudents.map((s, idx) => s.analytics ? s : enrichStudent(normalizeStudentRecord(s, idx + 1)));
+    } else if (enrichedCohort.length === 0) {
+      // Gracefully load reference cohort if in-memory database is empty, so AI always has rich academic context
+      try {
+        const samplePath = path.join(__dirname, 'data', 'default-students.json');
+        if (fs.existsSync(samplePath)) {
+          const sampleData = JSON.parse(fs.readFileSync(samplePath, 'utf-8'));
+          enrichedCohort = sampleData.map((s, i) => enrichStudent(normalizeStudentRecord(s, i + 1)));
+        }
+      } catch (cohortErr) {
+        console.warn('[Advisor Chat Fallback Cohort Warning]', cohortErr.message);
+      }
+    }
 
     let targetActiveStudent = activeStudent;
     if (!targetActiveStudent && activeStudentId) {
-      targetActiveStudent = enrichedCohort.find(s => s.id.toUpperCase() === String(activeStudentId).toUpperCase());
+      targetActiveStudent = enrichedCohort.find(s => String(s.id).toUpperCase() === String(activeStudentId).toUpperCase());
     }
+
+    // If still no active student selected, check if user mentioned any student by name in the message
+    if (!targetActiveStudent && message && enrichedCohort.length > 0) {
+      const msgLower = message.toLowerCase();
+      const mentioned = enrichedCohort.find(s => {
+        const fullName = (s.name || '').toLowerCase();
+        const firstName = fullName.split(' ')[0];
+        return (fullName && msgLower.includes(fullName)) || (firstName.length >= 3 && msgLower.includes(firstName));
+      });
+      if (mentioned) {
+        targetActiveStudent = mentioned;
+      }
+    }
+
+    const resolvedApiKey = apiKey || process.env.GEMINI_API_KEY;
 
     const result = await processAdvisorChat({
       message,
       history,
       activeStudent: targetActiveStudent,
       students: enrichedCohort,
-      apiKey
+      apiKey: resolvedApiKey
     });
 
     res.json(result);
