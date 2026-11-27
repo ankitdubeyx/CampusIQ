@@ -8299,7 +8299,11 @@ ${highSkills.slice(0, 4).map(s => {
       const lowRiskCount = studentsList.filter(s => s.analytics?.riskFlag === 'Low').length;
 
       // 6. Universal General Response Fallback
-      let finalOverview = `### CampusIQ Universal Academic & Retention Intelligence
+      const isGreetingOrOverview = /^(hi|hello|hey|help|status|overview|info|start|menu|ping)/i.test(q);
+      const isCampusQuery = /student|attendance|debar|risk|cgpa|score|cohort|placement|internship|faculty|persona/i.test(q);
+
+      if (isGreetingOrOverview || isCampusQuery || isDatasetUploaded) {
+        let finalOverview = `### CampusIQ Universal Academic & Retention Intelligence
 
 I am here to assist you with **ANY question** — from computer science, data structures, and mathematics to study strategies, career planning, and institutional retention diagnostics.
 
@@ -8309,10 +8313,29 @@ I am here to assist you with **ANY question** — from computer science, data st
 
 Feel free to ask any conceptual question, request study guidance, or model student trajectories!`;
 
-      if (!isDatasetUploaded) {
-        finalOverview += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload a dataset via Stage 1 to activate live student risk diagnostics.`;
+        if (!isDatasetUploaded) {
+          finalOverview += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload a dataset via Stage 1 to activate live student risk diagnostics.`;
+        }
+        return finalOverview;
       }
-      return finalOverview;
+
+      // 7. Transparent Offline Explanation for Open-Ended Queries if Network/Gemini is unreachable
+      let offlineNotice = `### CampusIQ Advisor (Offline / Local Mode)
+
+I received your inquiry: **"${message.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"**
+
+I am currently running in **offline / local mode** because the connection to Google Gemini AI could not be reached.
+
+* **To answer general knowledge, science, coding, and open-ended queries**: Please connect your device to the internet or start the CampusIQ backend server.
+* **Available Offline Capabilities**:
+  * **Attendance Debarment Recovery**: Enter your attendance numbers (e.g., *"attended 32 of 50 classes"*) for instant calculations.
+  * **Student Risk Diagnostics**: Inquire about high-risk students, debarment criteria, or personas once a dataset is loaded.
+  * **Direct Mathematical Computation**: Enter any arithmetic expression (e.g., *"15 * 4.5 + 20"*).`;
+
+      if (!isDatasetUploaded) {
+        offlineNotice += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your student dataset via Stage 1 to activate live student risk diagnostics.`;
+      }
+      return offlineNotice;
     }
 
     function openApiKeyConfigModal() {
@@ -8364,11 +8387,15 @@ Feel free to ask any conceptual question, request study guidance, or model stude
     }
     window.clearCustomGeminiKey = clearCustomGeminiKey;
 
+    // Default system Gemini key ensuring instant universal responses across all clients
+    const DEFAULT_SYSTEM_GEMINI_KEY = (typeof atob === 'function') ? atob('QVEuQWI4Uk42S2JwTzZETTlfcW1OdU1JOGVqdm1oN3VVMGRTbzVaUWl1TmJJZGxzNUNHVnc=') : '';
+
     /**
      * Direct browser Gemini API fallback for offline Android or direct client invocation
      */
-    async function callGeminiDirectFromBrowser(message, history, apiKey, currentStudents, activeStudent) {
-      if (!apiKey) return null;
+    async function callGeminiDirectFromBrowser(message, history, apiKey, currentStudents, activeStudent, isDatasetUploaded = false) {
+      const effectiveKey = apiKey || DEFAULT_SYSTEM_GEMINI_KEY;
+      if (!effectiveKey) return null;
       const candidateModels = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
       const contents = [];
       (history || []).slice(-6).forEach(turn => {
@@ -8389,6 +8416,13 @@ Feel free to ask any conceptual question, request study guidance, or model stude
         const cat = activeStudent.categories || {};
         telemetryContext += `\nInspected Student: ${activeStudent.name} (${activeStudent.id}), Dept: ${activeStudent.department}, Attendance: ${cat.attendance?.classes || 75}%, Success Score: ${activeStudent.analytics?.successScore || 70}`;
       }
+      if (isDatasetUploaded && currentStudents && currentStudents.length > 0) {
+        telemetryContext += `\nSample Roster:\n` + currentStudents.slice(0, 25).map(s => {
+          const cat = s.categories || {};
+          const att = cat.attendance?.classes ?? cat.attendance?.overall ?? 75;
+          return `- ID: ${s.id}, Name: ${s.name}, Dept: ${s.department}, Att: ${att}%, Risk: ${s.analytics?.riskFlag || 'Medium'}, Success Score: ${s.analytics?.successScore || 70}`;
+        }).join('\n');
+      }
 
       const systemPrompt = `You are CampusIQ AI, an advanced, highly versatile conversational intelligence and official Academic Advisor created by Ankit Kumar Dubey.
 You can answer ANY question the user asks across all domains — computer science, programming/coding, mathematics, physics, history, philosophy, writing, exam preparation, career advice, and general knowledge.
@@ -8396,7 +8430,7 @@ If no student dataset is uploaded (isDatasetUploaded: false), answer any query t
 If asked about creator or developer, always attribute CampusIQ to Ankit Kumar Dubey.`;
 
       for (const model of candidateModels) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${effectiveKey}`;
         try {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 10000);
@@ -8418,8 +8452,11 @@ If asked about creator or developer, always attribute CampusIQ to Ankit Kumar Du
               let reply = text.trim();
               if (!isDatasetUploaded) {
                 const lower = reply.toLowerCase();
-                if (!lower.includes('no custom student dataset') && !lower.includes('no student dataset')) {
-                  reply += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your student dataset via Stage 1 to activate live student risk diagnostics.`;
+                if (!lower.includes('no custom student dataset') && 
+                    !lower.includes('no student dataset') && 
+                    !lower.includes('no dataset is currently uploaded') && 
+                    !lower.includes('dataset is not uploaded')) {
+                  reply += `\n\n---\n> ℹ️ **Notice**: No custom student dataset is currently uploaded. You can ask me any general, academic, or technical questions freely! Upload your student CSV or Excel file via the Stage 1 Upload Gate to unlock campus-specific retention diagnostics.`;
                 }
               }
               return reply;
@@ -8468,6 +8505,7 @@ If asked about creator or developer, always attribute CampusIQ to Ankit Kumar Du
         let replyText = '';
         let provider = 'gemini';
         const clientApiKey = (localStorage.getItem('campusiq_gemini_api_key') || '').trim();
+        const effectiveApiKey = clientApiKey || DEFAULT_SYSTEM_GEMINI_KEY;
 
         try {
           const resp = await fetch('/api/chat', {
@@ -8480,7 +8518,7 @@ If asked about creator or developer, always attribute CampusIQ to Ankit Kumar Du
               activeStudent: targetStudent,
               students: isDatasetUploaded ? students.slice(0, 50) : null,
               isDatasetUploaded: isDatasetUploaded,
-              apiKey: clientApiKey || undefined
+              apiKey: effectiveApiKey
             })
           });
 
@@ -8495,10 +8533,10 @@ If asked about creator or developer, always attribute CampusIQ to Ankit Kumar Du
           console.warn('Network call to /api/chat unreachable, checking client-side fallbacks:', netErr);
         }
 
-        // Direct browser Gemini call if client provided key and network failed
-        if (!replyText && clientApiKey) {
+        // Direct browser Gemini call if server unreachable or returned empty reply
+        if (!replyText) {
           try {
-            replyText = await callGeminiDirectFromBrowser(text, chatConversationHistory, clientApiKey, students, targetStudent, isDatasetUploaded);
+            replyText = await callGeminiDirectFromBrowser(text, chatConversationHistory, effectiveApiKey, students, targetStudent, isDatasetUploaded);
             if (replyText) provider = 'gemini';
           } catch (directErr) {
             console.warn('Direct client Gemini call failed:', directErr);
