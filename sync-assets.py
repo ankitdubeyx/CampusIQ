@@ -1,15 +1,23 @@
 import json
 import os
 import re
+import shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(ROOT, 'data', 'students.json')
 PUBLIC_INDEX = os.path.join(ROOT, 'public', 'index.html')
 PUBLIC_LOGIN = os.path.join(ROOT, 'public', 'login.html')
+PUBLIC_XLSX = os.path.join(ROOT, 'public', 'xlsx.full.min.js')
 ANDROID_WWW = os.path.join(ROOT, 'android-app', 'assets', 'www')
 ANDROID_INDEX = os.path.join(ANDROID_WWW, 'index.html')
 ANDROID_LOGIN = os.path.join(ANDROID_WWW, 'login.html')
 ANDROID_DATA = os.path.join(ANDROID_WWW, 'students.json')
+ANDROID_XLSX = os.path.join(ANDROID_WWW, 'xlsx.full.min.js')
+
+# Copy SheetJS library to android www
+if os.path.exists(PUBLIC_XLSX):
+    shutil.copy(PUBLIC_XLSX, ANDROID_XLSX)
+    print("Copied xlsx.full.min.js to Android assets!")
 
 # 1. Read student data
 with open(DATA_FILE, 'r', encoding='utf-8') as f:

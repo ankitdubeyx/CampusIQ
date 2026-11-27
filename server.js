@@ -48,7 +48,10 @@ const {
 const {
   parseAndNormalizeDataset,
   normalizeStudentRecord,
-  extractHierarchy
+  extractHierarchy,
+  analyzeDatasetSchema,
+  UNIVERSAL_SCHEMA_DICTIONARY,
+  parseCsv
 } = require('./utils/dataParser');
 const {
   SUPPORTED_LANGUAGES,
@@ -139,7 +142,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Normalize request URL for serverless environments (e.g. Vercel)
 app.use((req, res, next) => {
   if (req.url && !req.url.startsWith('/api') && req.url !== '/' && !req.url.startsWith('/login') && !req.url.startsWith('/dashboard') && !req.url.startsWith('/public')) {
-    const apiRoutes = ['/chat', '/students', '/analytics', '/translate-notice', '/send-email', '/simulate-what-if', '/attendance-recovery', '/languages', '/email-dispatches', '/personas', '/hierarchy', '/load-sample', '/reset', '/upload'];
+    const apiRoutes = ['/chat', '/students', '/analytics', '/translate-notice', '/send-email', '/simulate-what-if', '/attendance-recovery', '/analyze-schema', '/languages', '/email-dispatches', '/personas', '/hierarchy', '/load-sample', '/reset', '/upload'];
     if (apiRoutes.some(r => req.url.startsWith(r))) {
       req.url = '/api' + req.url;
     }
@@ -994,17 +997,55 @@ app.post('/api/students', (req, res) => {
 });
 
 /**
+ * POST /api/analyze-schema
+ * Inspects uploaded rows, Excel sheets, or delimited text, detects column headers,
+ * and returns auto-matched schema mappings with confidence ratings.
+ */
+app.post('/api/analyze-schema', (req, res) => {
+  try {
+    let rows = [];
+    if (req.body && req.body.rows && Array.isArray(req.body.rows)) {
+      rows = req.body.rows;
+    } else if (req.body && req.body.parsedRows && Array.isArray(req.body.parsedRows)) {
+      rows = req.body.parsedRows;
+    } else if (req.body && req.body.fileContent) {
+      rows = parseCsv(req.body.fileContent);
+    } else if (Array.isArray(req.body)) {
+      rows = req.body;
+    }
+
+    const analysis = analyzeDatasetSchema(rows);
+    res.json({
+      success: true,
+      analysis,
+      schemaDictionary: UNIVERSAL_SCHEMA_DICTIONARY
+    });
+  } catch (err) {
+    console.error('[Schema Analysis Error]', err);
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/**
  * POST /api/upload
- * Ingests an uploaded CSV or JSON dataset, normalizes the records into the
+ * Ingests an uploaded CSV, Excel, TSV, or JSON dataset, normalizes the records into the
  * 7 categories, computes Success Scores & Risk Flags, and updates the database.
  */
 app.post('/api/upload', (req, res) => {
   try {
     let inputData;
     let fileType = 'auto';
+    let customMapping = null;
 
     if (req.body && typeof req.body === 'object') {
-      if (req.body.fileContent) {
+      customMapping = req.body.customMapping || null;
+      if (req.body.parsedRows && Array.isArray(req.body.parsedRows)) {
+        inputData = req.body.parsedRows;
+        fileType = 'rows';
+      } else if (req.body.rows && Array.isArray(req.body.rows)) {
+        inputData = req.body.rows;
+        fileType = 'rows';
+      } else if (req.body.fileContent) {
         inputData = req.body.fileContent;
         fileType = req.body.fileType || 'auto';
       } else if (Array.isArray(req.body)) {
@@ -1021,11 +1062,11 @@ app.post('/api/upload', (req, res) => {
     if (!inputData) {
       return res.status(400).json({
         success: false,
-        error: 'No data provided. Upload a valid JSON array or CSV text content.'
+        error: 'No data provided. Upload a valid JSON array, Excel sheet, or CSV text content.'
       });
     }
 
-    const normalized = parseAndNormalizeDataset(inputData, fileType);
+    const normalized = parseAndNormalizeDataset(inputData, fileType, customMapping);
     
     // In-memory update ALWAYS happens first! (Non-persistent session state)
     rawStudents = normalized;

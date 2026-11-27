@@ -10,6 +10,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="/xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+    }
+  </script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: 'class',
@@ -274,15 +280,15 @@
           Upload Cohort Dataset to Begin
         </h1>
         <p class="text-sm text-slate-600 mt-2.5 leading-relaxed mx-auto">
-          Please upload your institutional student dataset in <strong>.CSV</strong> or <strong>.JSON</strong> format.
-          CampusIQ dynamically scans all columns to extract <strong>Deans, HODs, Mentors, and Batches</strong> with <em>zero hardcoded assumptions</em>.
+          Upload your institutional student dataset in <strong>Excel (.xlsx / .xls)</strong>, <strong>CSV</strong>, <strong>TSV</strong>, or <strong>JSON</strong> format.
+          Our <strong>Universal Schema Normalizer</strong> dynamically filters and maps arbitrary columns to CampusIQ retention metrics with <em>zero hardcoded assumptions</em>.
         </p>
       </div>
 
       <!-- Main Upload Dropzone Card -->
       <div class="w-full bg-white rounded-2xl border-2 border-dashed border-slate-300 hover:border-brand-600 p-8 sm:p-10 transition-all shadow-xs flex flex-col items-center justify-center text-center group cursor-pointer relative" id="gateDropZone" ondragover="handleGateDragOver(event)" ondragleave="handleGateDragLeave(event)" ondrop="handleGateFileDrop(event)" onclick="document.getElementById('gateFileInput').click()">
         
-        <input type="file" id="gateFileInput" class="hidden" accept=".csv, .json, text/csv, application/json" onchange="handleGateFileSelect(event)" aria-label="Upload CSV or JSON student dataset">
+        <input type="file" id="gateFileInput" class="hidden" accept=".csv, .tsv, .xlsx, .xls, .json, .txt, .ods, text/csv, text/tab-separated-values, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, application/json" onchange="handleGateFileSelect(event)" aria-label="Upload Excel, CSV, TSV or JSON student dataset">
         
         <div class="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 group-hover:bg-brand-600 group-hover:text-white flex items-center justify-center transition-all mb-4 shadow-xs">
           <span class="material-symbols-outlined text-3xl">cloud_upload</span>
@@ -292,7 +298,7 @@
           Drag and drop your dataset here
         </h2>
         <p class="text-xs text-slate-500 max-w-md mb-4">
-          Accepts CSV or JSON files. Custom columns for Dean, HOD, Mentor, and Department are automatically mapped without rigid schemas.
+          Accepts Excel (.xlsx, .xls), CSV, TSV, or JSON. Columns for Enrollment/Roll No, Name, Branch, Attendance%, SPI/CGPA, and Backlogs are automatically detected and normalized.
         </p>
 
         <div class="flex items-center gap-3">
@@ -369,10 +375,14 @@
         </div>
 
         <!-- Submit Process Button (Inside Dropzone Card) -->
-        <div id="gateSubmitContainer" class="hidden mt-6 w-full max-w-md" onclick="event.stopPropagation()">
+        <div id="gateSubmitContainer" class="hidden mt-6 w-full max-w-md flex flex-col gap-2" onclick="event.stopPropagation()">
           <button id="btnGateSubmit" onclick="submitGateDataset()" class="w-full min-h-[46px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95" aria-label="Analyze dataset and proceed to role gateway">
             <span>Analyze Dataset & Go to Role Gateway</span>
             <span class="material-symbols-outlined text-base">arrow_forward</span>
+          </button>
+          <button type="button" id="btnReviewGateMappings" onclick="openSchemaMappingModal()" class="w-full min-h-[36px] py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200 transition-colors cursor-pointer" title="Inspect and customize column mappings">
+            <span class="material-symbols-outlined text-sm text-brand-600">auto_fix_high</span>
+            <span>Review / Customize Auto-Mapped Columns</span>
           </button>
         </div>
 
@@ -2019,7 +2029,7 @@
 
         <!-- Drop Zone -->
         <div id="dropZone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleFileDrop(event)" onclick="document.getElementById('fileInput').click()" class="outline-2 outline-dashed outline-slate-300 hover:outline-brand-600 -outline-offset-2 bg-slate-50 rounded-xl p-6 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-all group">
-          <input type="file" id="fileInput" accept=".csv,.json,text/csv,application/json" class="hidden" onchange="handleFileSelect(event)" aria-label="Upload CSV or JSON dataset from modal">
+          <input type="file" id="fileInput" accept=".csv, .tsv, .xlsx, .xls, .json, .txt, .ods, text/csv, text/tab-separated-values, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel, application/json" class="hidden" onchange="handleFileSelect(event)" aria-label="Upload Excel, CSV, TSV or JSON dataset from modal">
           <span class="w-12 h-12 rounded-xl bg-white text-brand-600 inline-flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform border border-slate-200">
             <span class="material-symbols-outlined text-2xl">upload_file</span>
           </span>
@@ -2027,7 +2037,7 @@
             <div class="text-xs font-bold text-slate-800">
               <span class="text-brand-600 hover:underline">Click to browse</span> or drag & drop file here
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">Supports <strong>.CSV</strong> and <strong>.JSON</strong> format</p>
+            <p class="text-xs text-slate-500 mt-0.5">Supports <strong>Excel (.xlsx, .xls)</strong>, <strong>.CSV</strong>, <strong>.TSV</strong>, and <strong>.JSON</strong></p>
           </div>
         </div>
 
@@ -2040,9 +2050,15 @@
               <div class="text-xs text-slate-500 font-medium" id="selectedFileSize">0 KB • Ready to process</div>
             </div>
           </div>
-          <button onclick="clearSelectedFile(event)" class="text-slate-400 hover:text-rose-600 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition-colors" title="Remove file" aria-label="Remove selected file">
-            <span class="material-symbols-outlined text-base">delete</span>
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openSchemaMappingModal()" class="text-brand-600 hover:bg-brand-50 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition-colors" title="Review schema mapping">
+              <span class="material-symbols-outlined text-sm">auto_fix_high</span>
+              <span>Map Columns</span>
+            </button>
+            <button onclick="clearSelectedFile(event)" class="text-slate-400 hover:text-rose-600 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg active:scale-95 transition-colors" title="Remove file" aria-label="Remove selected file">
+              <span class="material-symbols-outlined text-base">delete</span>
+            </button>
+          </div>
         </div>
 
         <div id="uploadPreviewStatus" class="hidden text-xs rounded-lg p-2.5 border"></div>
@@ -2059,6 +2075,84 @@
         </button>
       </div>
 
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 3B. SMART SCHEMA MAPPING & NORMALIZATION MANIFESTO MODAL                 -->
+  <!-- ======================================================================= -->
+  <div id="schemaMappingModal" role="dialog" aria-modal="true" aria-labelledby="schemaMappingModalTitle" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 inline-flex items-center justify-center shadow-xs">
+            <span class="material-symbols-outlined text-xl">auto_fix_high</span>
+          </span>
+          <div>
+            <h3 id="schemaMappingModalTitle" class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span>Universal Schema Normalizer</span>
+              <span id="mappingFileBadge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold font-mono">Auto-Mapped</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5" id="mappingSubtitle">
+              Review how your file's columns map to CampusIQ retention metrics before ingestion
+            </p>
+          </div>
+        </div>
+        <button onclick="closeSchemaMappingModal()" class="w-9 h-9 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer" aria-label="Close mapping modal">
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+      </div>
+
+      <!-- Body: Scrollable Mapping Table & Preview -->
+      <div class="p-6 overflow-y-auto flex flex-col gap-5">
+        <!-- Status Banner -->
+        <div id="mappingStatusBanner" class="p-3.5 rounded-xl border flex items-start gap-3 text-xs bg-slate-50 border-slate-200 text-slate-700">
+          <span class="material-symbols-outlined text-brand-600 text-lg flex-shrink-0">task_alt</span>
+          <div id="mappingStatusBannerText">
+            All detected columns have been automatically matched with high confidence. You can override any assignment using the dropdowns below.
+          </div>
+        </div>
+
+        <!-- Mapping Grid Table -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+          <div class="bg-slate-100/80 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-700">
+            <div class="w-5/12">Uploaded Column Header</div>
+            <div class="w-5/12">Mapped CampusIQ Target Metric</div>
+            <div class="w-2/12 text-right">Confidence</div>
+          </div>
+          <div id="mappingRowsContainer" class="divide-y divide-slate-100 max-h-[300px] overflow-y-auto text-xs bg-white">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Sample Preview of 1st row converted -->
+        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm text-brand-600">visibility</span>
+              <span>Sample Record Normalization Preview:</span>
+            </span>
+            <span id="mappingRowCountBadge" class="text-[11px] font-mono text-slate-500">50 rows detected</span>
+          </div>
+          <div id="mappingSamplePreview" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-data-mono">
+            <!-- Sample key values populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <button type="button" onclick="closeSchemaMappingModal()" class="px-4 py-2 min-h-[40px] rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer">
+          Cancel & Re-upload
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnConfirmMapping" onclick="confirmAndExecuteIngestion()" class="px-5 py-2 min-h-[40px] rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer">
+            <span class="material-symbols-outlined text-sm">verified</span>
+            <span>Confirm & Launch Dashboard</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -5297,6 +5391,12 @@
       renderAttendanceRecoveryInspector();
     }
     window.updateAttendanceRecoveryUI = updateAttendanceRecoveryUI;
+    window.openSchemaMappingModal = openSchemaMappingModal;
+    window.closeSchemaMappingModal = closeSchemaMappingModal;
+    window.renderSchemaMappingModal = renderSchemaMappingModal;
+    window.updateCustomFieldMapping = updateCustomFieldMapping;
+    window.confirmAndExecuteIngestion = confirmAndExecuteIngestion;
+    window.handleUniversalDatasetFile = handleUniversalDatasetFile;
 
     function clearAttendanceRecoveryUI() {
       currentAttnStudentPct = 75;
@@ -5885,10 +5985,282 @@
     }, { passive: true });
 
     // =======================================================================
-    // DATASET UPLOAD & RESET HANDLERS
+    // UNIVERSAL FILE INGESTION & AUTO-SCHEMA NORMALIZER (STAGE 1 & MODAL)
     // =======================================================================
+    let stagedParsedRows = [];
+    let stagedFileName = '';
+    let stagedFileType = 'auto';
+    let stagedSchemaAnalysis = null;
+    let activeCustomMapping = {};
+    let activeUploadSource = 'gate'; // 'gate' or 'modal'
+
     let uploadedFileText = '';
     let uploadedFileType = 'auto';
+    let gateUploadedFileText = '';
+    let gateUploadedFileType = 'auto';
+    let gateEstimatedRows = 0;
+    let gateLoadingTimer = null;
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    const CLIENT_SCHEMA_DICTIONARY = {
+      id: { label: 'Student ID / Roll No / Enrollment', required: true, synonyms: ['id', 'roll_no', 'rollno', 'student_id', 'enrollment_no', 'enrollment', 'reg_no', 'usn', 'prn', 'urn', 'adm_no', 'seat_no'] },
+      name: { label: 'Student Full Name', required: true, synonyms: ['name', 'student_name', 'full_name', 'studentname', 'candidate_name', 'first_name'] },
+      department: { label: 'Department / Branch / Stream', required: true, synonyms: ['department', 'dept', 'branch', 'stream', 'program', 'course', 'major', 'discipline', 'degree_branch'] },
+      class: { label: 'Class / Section / Division', synonyms: ['class', 'section', 'division', 'sec', 'div', 'group', 'class_section'] },
+      batch: { label: 'Batch / Cohort Year', synonyms: ['batch', 'grad_year', 'cohort_year', 'academic_year', 'passout_year', 'year'] },
+      school: { label: 'School / Institution / College', synonyms: ['school', 'college', 'faculty', 'institution', 'institute', 'campus'] },
+      email: { label: 'Email Address', synonyms: ['email', 'mail', 'student_email', 'contact_email', 'e_mail'] },
+      dean: { label: 'Dean / Director / Principal', synonyms: ['dean', 'dean_name', 'school_dean', 'director', 'principal'] },
+      hod: { label: 'HOD / Department Head', synonyms: ['hod', 'hod_name', 'department_head', 'dept_head', 'head_of_department'] },
+      mentor: { label: 'Faculty Advisor / Mentor', synonyms: ['mentor', 'mentor_name', 'advisor', 'faculty_mentor', 'counselor', 'tutor'] },
+      batchHead: { label: 'Batch Coordinator', synonyms: ['batch_head', 'batchhead', 'year_coordinator', 'batch_coordinator'] },
+      cgpa: { label: 'CGPA / Grade Points / Marks %', required: true, synonyms: ['cgpa', 'gpa', 'cpi', 'spi', 'sgpa', 'percentage', 'percent', 'marks', 'aggregate', 'cumulative_gpa', 'total_marks'] },
+      backlogs: { label: 'Active Backlogs / KT Count', synonyms: ['backlogs', 'backlog', 'kt', 'kts', 'arrears', 'arrear', 'failed', 'active_kt', 'kt_count'] },
+      semester: { label: 'Semester / Term', synonyms: ['semester', 'sem', 'term', 'current_semester'] },
+      midsem: { label: 'Midsem Exam Score', synonyms: ['midsem', 'exam_midsem', 'midterm', 'internal_1', 'ia1', 'cie1'] },
+      endsem: { label: 'Endsem Exam Score', synonyms: ['endsem', 'exam_endsem', 'finals', 'see', 'final_exam', 'external'] },
+      attendance: { label: 'Attendance % / Lectures Present', required: true, synonyms: ['attendance', 'attendance_pct', 'overall', 'overallpercentage', 'classes', 'present', 'presence', 'total_attendance'] },
+      placementScore: { label: 'Placement / Mock Interview Score', synonyms: ['placement_score', 'mockinterviewscore', 'mock_score', 'interview_score', 'placement'] },
+      codingScore: { label: 'Coding / Skills Assessment Score', synonyms: ['coding_score', 'codingassessmentscore', 'skills_score', 'coding', 'hackerrank', 'dsa_score'] }
+    };
+
+    const CLIENT_PRIMARY_TRIGGERS = [
+      { field: 'attendance', test: /\b(attend|attendance|present|attn|presence)\b/i },
+      { field: 'backlogs', test: /\b(backlog|backlogs|arrear|arrears|kt|kts|failed|fail|supplementary)\b/i },
+      { field: 'cgpa', test: /\b(cgpa|gpa|cpi|spi|sgpa|marks|score|aggregate|percentage|percent)\b/i },
+      { field: 'id', test: /\b(id|roll|enroll|enrollment|reg|registration|usn|prn|urn|admission|seat)\b/i },
+      { field: 'mentor', test: /\b(mentor|advisor|counselor|faculty_mentor|class_mentor|class_advisor|tutor)\b/i },
+      { field: 'hod', test: /\b(hod|department_head|dept_head|head_of_department)\b/i },
+      { field: 'dean', test: /\b(dean|principal|director)\b/i },
+      { field: 'name', test: /\b(name|candidate|fullname|student)\b/i },
+      { field: 'department', test: /\b(branch|department|dept|stream|course|program|programme|discipline)\b/i },
+      { field: 'class', test: /\b(class|section|division|sec|div)\b/i },
+      { field: 'batch', test: /\b(batch|cohort|year|academic_year)\b/i }
+    ];
+
+    function detectClientDelimiter(text) {
+      if (!text || typeof text !== 'string') return ',';
+      const clean = text.replace(/^\uFEFF/, '').slice(0, 10000);
+      const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0).slice(0, 10);
+      if (lines.length === 0) return ',';
+
+      const delimiters = [',', '\t', ';', '|'];
+      let bestDelim = ',';
+      let bestScore = -1;
+
+      for (const delim of delimiters) {
+        const counts = lines.map(line => {
+          let count = 0;
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            if (line[i] === '"') inQuotes = !inQuotes;
+            else if (line[i] === delim && !inQuotes) count++;
+          }
+          return count;
+        });
+
+        const min = Math.min(...counts);
+        const max = Math.max(...counts);
+        if (min > 0 && min === max) {
+          const score = min * 10;
+          if (score > bestScore) {
+            bestScore = score;
+            bestDelim = delim;
+          }
+        } else if (min > 0 && (max - min) <= 1) {
+          const score = min * 5;
+          if (score > bestScore) {
+            bestScore = score;
+            bestDelim = delim;
+          }
+        }
+      }
+      return bestDelim;
+    }
+
+    function parseUniversalClientText(rawText) {
+      if (!rawText || typeof rawText !== 'string') return [];
+      const cleanText = rawText.replace(/^\uFEFF/, '');
+      const delimiter = detectClientDelimiter(cleanText);
+
+      const lines = [];
+      let currentLine = [];
+      let currentField = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const char = cleanText[i];
+        const nextChar = cleanText[i + 1];
+
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            currentField += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === delimiter && !inQuotes) {
+          currentLine.push(currentField.trim());
+          currentField = '';
+        } else if ((char === '\r' || char === '\n') && !inQuotes) {
+          if (char === '\r' && nextChar === '\n') i++;
+          currentLine.push(currentField.trim());
+          if (currentLine.some(f => f.length > 0)) lines.push(currentLine);
+          currentLine = [];
+          currentField = '';
+        } else {
+          currentField += char;
+        }
+      }
+
+      if (currentField.length > 0 || currentLine.length > 0) {
+        currentLine.push(currentField.trim());
+        if (currentLine.some(f => f.length > 0)) lines.push(currentLine);
+      }
+
+      if (lines.length < 2) return [];
+
+      const rawHeaders = lines[0].map(h => h.trim());
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const rowValues = lines[i];
+        const rowObj = {};
+        for (let hIdx = 0; hIdx < rawHeaders.length; hIdx++) {
+          const origHeader = rawHeaders[hIdx];
+          const val = rowValues[hIdx] !== undefined ? rowValues[hIdx] : '';
+          rowObj[origHeader] = val;
+        }
+        rows.push(rowObj);
+      }
+      return rows;
+    }
+
+    function matchClientHeaderToSchema(rawHeader) {
+      if (!rawHeader) return null;
+      const clean = String(rawHeader).toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+      const tokens = clean.split('_').filter(Boolean);
+      const spaced = String(rawHeader).replace(/[^a-zA-Z0-9]/g, ' ');
+
+      // 1. Direct exact synonym match
+      for (const [field, def] of Object.entries(CLIENT_SCHEMA_DICTIONARY)) {
+        for (const syn of def.synonyms) {
+          if (clean === syn) {
+            return { field, label: def.label, score: 1.0, type: 'Exact Match' };
+          }
+        }
+      }
+
+      // 2. Token trigger
+      for (const trigger of CLIENT_PRIMARY_TRIGGERS) {
+        if (trigger.test.test(spaced)) {
+          const def = CLIENT_SCHEMA_DICTIONARY[trigger.field];
+          return {
+            field: trigger.field,
+            label: def ? def.label : trigger.field,
+            score: 0.95,
+            type: 'Word Trigger'
+          };
+        }
+      }
+
+      // 3. Substring / Token partial
+      let bestField = null;
+      let bestScore = 0;
+      let matchType = 'none';
+
+      for (const [field, def] of Object.entries(CLIENT_SCHEMA_DICTIONARY)) {
+        for (const syn of def.synonyms) {
+          if (syn.length >= 4 && (clean.includes(syn) || (syn.length >= 5 && clean.length >= 5 && syn.includes(clean)))) {
+            const score = 0.82;
+            if (score > bestScore) {
+              bestScore = score;
+              bestField = field;
+              matchType = 'Substring';
+            }
+          }
+          if (tokens.some(t => t === syn || (t.length >= 4 && syn.length >= 4 && (t.includes(syn) || syn.includes(t))))) {
+            const score = 0.78;
+            if (score > bestScore) {
+              bestScore = score;
+              bestField = field;
+              matchType = 'Fuzzy Token';
+            }
+          }
+        }
+      }
+
+      if (bestScore >= 0.70 && bestField) {
+        return {
+          field: bestField,
+          label: CLIENT_SCHEMA_DICTIONARY[bestField].label,
+          score: bestScore,
+          type: matchType
+        };
+      }
+      return null;
+    }
+
+    function analyzeClientDatasetSchema(rawRows = []) {
+      if (!Array.isArray(rawRows) || rawRows.length === 0) {
+        return {
+          totalRows: 0,
+          detectedHeaders: [],
+          mapping: {},
+          confidenceMap: {},
+          unmappedHeaders: [],
+          missingEssential: ['id', 'name', 'department', 'cgpa', 'attendance']
+        };
+      }
+
+      const headerSet = new Set();
+      rawRows.slice(0, 10).forEach(row => {
+        if (row && typeof row === 'object') {
+          Object.keys(row).forEach(k => headerSet.add(k));
+        }
+      });
+      const headers = Array.from(headerSet);
+
+      const mapping = {};
+      const confidenceMap = {};
+      const claimedTargets = new Set();
+      const unmapped = [];
+
+      headers.forEach(header => {
+        const match = matchClientHeaderToSchema(header);
+        if (match && !claimedTargets.has(match.field)) {
+          mapping[header] = match.field;
+          confidenceMap[header] = match;
+          claimedTargets.add(match.field);
+        } else if (match && claimedTargets.has(match.field)) {
+          confidenceMap[header] = { ...match, type: 'Duplicate (Unmapped)' };
+          unmapped.push(header);
+        } else {
+          unmapped.push(header);
+          confidenceMap[header] = { field: null, label: 'Unmapped', score: 0, type: 'Unmapped' };
+        }
+      });
+
+      const essentialFields = ['id', 'name', 'department', 'cgpa', 'attendance'];
+      const missingEssential = essentialFields.filter(f => !claimedTargets.has(f));
+
+      return {
+        totalRows: rawRows.length,
+        detectedHeaders: headers,
+        mapping,
+        confidenceMap,
+        unmappedHeaders: unmapped,
+        missingEssential
+      };
+    }
 
     function openUploadModal() {
       const modal = document.getElementById('uploadDatasetModal');
@@ -5908,28 +6280,19 @@
     }
 
     function handleDragOver(e) {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      if (e) { e.preventDefault(); e.stopPropagation(); }
       const dropZone = document.getElementById('dropZone');
       if (dropZone) dropZone.classList.add('ring-2', 'ring-brand-500', 'bg-brand-50/50');
     }
 
     function handleDragLeave(e) {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      if (e) { e.preventDefault(); e.stopPropagation(); }
       const dropZone = document.getElementById('dropZone');
       if (dropZone) dropZone.classList.remove('ring-2', 'ring-brand-500', 'bg-brand-50/50');
     }
 
     function handleFileDrop(e) {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      if (e) { e.preventDefault(); e.stopPropagation(); }
       const dropZone = document.getElementById('dropZone');
       if (dropZone) dropZone.classList.remove('ring-2', 'ring-brand-500', 'bg-brand-50/50');
       if (e && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
@@ -5943,65 +6306,223 @@
       }
     }
 
-    function processSelectedFile(file) {
+    function handleUniversalDatasetFile(file, source = 'gate') {
       if (!file) return;
+      activeUploadSource = source;
 
       const fileName = file.name || 'dataset';
       const fileExt = fileName.split('.').pop().toLowerCase();
-      if (fileExt !== 'csv' && fileExt !== 'json') {
-        showUploadStatus('Please select a valid .CSV or .JSON file.', 'error');
+      const supportedExtensions = ['csv', 'tsv', 'xlsx', 'xls', 'json', 'txt', 'ods'];
+
+      if (!supportedExtensions.includes(fileExt)) {
+        const errorMsg = 'Please select a valid dataset file (.XLSX, .XLS, .CSV, .TSV, .JSON, .TXT, .ODS).';
+        if (source === 'gate') {
+          showGateStatus(errorMsg, 'error');
+          updateGateProgress({
+            percent: 0,
+            countText: 'Unsupported file format',
+            title: 'File Format Error',
+            stage: 'Supported: Excel (.xlsx, .xls), CSV, TSV, JSON, TXT, ODS',
+            state: 'error'
+          });
+        } else {
+          showUploadStatus(errorMsg, 'error');
+        }
         return;
       }
 
-      uploadedFileType = fileExt;
-      const nameEl = document.getElementById('selectedFileName');
-      if (nameEl) nameEl.textContent = fileName;
-      const sizeEl = document.getElementById('selectedFileSize');
-      if (sizeEl) sizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB • ${fileExt.toUpperCase()} file`;
-      const infoEl = document.getElementById('fileSelectedInfo');
-      if (infoEl) infoEl.classList.remove('hidden');
-      const iconEl = document.getElementById('fileTypeIcon');
-      if (iconEl) iconEl.textContent = fileExt === 'csv' ? 'table_chart' : 'data_object';
+      stagedFileName = fileName;
+      stagedFileType = fileExt;
 
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        uploadedFileText = evt.target.result;
-        
-        let estimatedRows = 0;
-        if (fileExt === 'json') {
-          try {
-            const parsed = JSON.parse(uploadedFileText);
-            estimatedRows = Array.isArray(parsed) ? parsed.length : (parsed.data || []).length;
-          } catch(e) {
-            showUploadStatus('Invalid JSON syntax: ' + e.message, 'error');
-            const submitBtn = document.getElementById('btnSubmitUpload');
-            if (submitBtn) submitBtn.disabled = true;
-            return;
-          }
-        } else {
-          const lines = uploadedFileText.trim().split(/\r?\n/).filter(l => l.trim().length);
-          estimatedRows = Math.max(0, lines.length - 1);
+      if (source === 'gate') {
+        gateUploadedFileType = fileExt;
+        const nameEl = document.getElementById('gateFileName');
+        const sizeEl = document.getElementById('gateFileSize');
+        const badgeEl = document.getElementById('gateFileSelectedBadge');
+        const submitContainer = document.getElementById('gateSubmitContainer');
+        const iconEl = document.getElementById('gateFileIcon');
+
+        if (nameEl) nameEl.textContent = fileName;
+        if (sizeEl) sizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB • ${fileExt.toUpperCase()} file`;
+        if (badgeEl) badgeEl.classList.remove('hidden');
+        if (submitContainer) submitContainer.classList.remove('hidden');
+        if (iconEl) {
+          if (fileExt === 'xlsx' || fileExt === 'xls' || fileExt === 'ods') iconEl.textContent = 'table_view';
+          else if (fileExt === 'json') iconEl.textContent = 'data_object';
+          else iconEl.textContent = 'table_chart';
         }
 
-        const submitBtn = document.getElementById('btnSubmitUpload');
-        if (estimatedRows > 0) {
-          showUploadStatus(`Detected ${estimatedRows} student rows ready to import.`, 'success');
-          if (submitBtn) submitBtn.disabled = false;
-        } else {
-          showUploadStatus('File appears to be empty or lacks data rows.', 'warning');
-          if (submitBtn) submitBtn.disabled = true;
+        resetGateProgress();
+        updateGateProgress({
+          percent: 25,
+          countText: `Reading ${(file.size / 1024).toFixed(1)} KB from disk...`,
+          title: 'Reading File From Disk',
+          stage: `Parsing ${fileExt.toUpperCase()} file structure...`,
+          state: 'reading'
+        });
+      } else {
+        uploadedFileType = fileExt;
+        const nameEl = document.getElementById('selectedFileName');
+        if (nameEl) nameEl.textContent = fileName;
+        const sizeEl = document.getElementById('selectedFileSize');
+        if (sizeEl) sizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB • ${fileExt.toUpperCase()} file`;
+        const infoEl = document.getElementById('fileSelectedInfo');
+        if (infoEl) infoEl.classList.remove('hidden');
+        const iconEl = document.getElementById('fileTypeIcon');
+        if (iconEl) {
+          if (fileExt === 'xlsx' || fileExt === 'xls' || fileExt === 'ods') iconEl.textContent = 'table_view';
+          else if (fileExt === 'json') iconEl.textContent = 'data_object';
+          else iconEl.textContent = 'table_chart';
+        }
+      }
+
+      const reader = new FileReader();
+      const isExcel = (fileExt === 'xlsx' || fileExt === 'xls' || fileExt === 'ods');
+
+      reader.onload = function(evt) {
+        try {
+          let rows = [];
+          if (isExcel) {
+            if (typeof XLSX === 'undefined') {
+              throw new Error('SheetJS (XLSX) library is still loading. Please re-select the file or use CSV.');
+            }
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+              throw new Error('Excel workbook contains no sheets.');
+            }
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            rows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
+            gateUploadedFileText = JSON.stringify(rows);
+            uploadedFileText = gateUploadedFileText;
+          } else if (fileExt === 'json') {
+            const rawText = evt.target.result;
+            gateUploadedFileText = rawText;
+            uploadedFileText = rawText;
+            const parsed = JSON.parse(rawText);
+            if (Array.isArray(parsed)) {
+              rows = parsed;
+            } else if (parsed && Array.isArray(parsed.data)) {
+              rows = parsed.data;
+            } else if (parsed && Array.isArray(parsed.students)) {
+              rows = parsed.students;
+            } else if (parsed && typeof parsed === 'object') {
+              rows = [parsed];
+            }
+          } else {
+            const rawText = evt.target.result;
+            gateUploadedFileText = rawText;
+            uploadedFileText = rawText;
+            rows = parseUniversalClientText(rawText);
+          }
+
+          stagedParsedRows = rows;
+          gateEstimatedRows = rows.length;
+
+          if (rows.length === 0) {
+            const emptyMsg = 'File appears to be empty or lacks valid student data rows.';
+            if (source === 'gate') {
+              showGateStatus(emptyMsg, 'warning');
+              updateGateProgress({
+                percent: 0,
+                countText: '0 records detected',
+                title: 'Empty Dataset File',
+                stage: 'File contains headers only or no valid student data rows.',
+                state: 'error'
+              });
+              const submitBtn = document.getElementById('btnGateSubmit');
+              if (submitBtn) submitBtn.disabled = true;
+            } else {
+              showUploadStatus(emptyMsg, 'warning');
+              const submitBtn = document.getElementById('btnSubmitUpload');
+              if (submitBtn) submitBtn.disabled = true;
+            }
+            return;
+          }
+
+          stagedSchemaAnalysis = analyzeClientDatasetSchema(rows);
+          activeCustomMapping = { ...stagedSchemaAnalysis.mapping };
+
+          const mappedCount = Object.keys(activeCustomMapping).length;
+          const statusText = `Detected ${rows.length.toLocaleString()} rows • Auto-mapped ${mappedCount} columns with ${stagedFileType.toUpperCase()} parser`;
+
+          if (source === 'gate') {
+            showGateStatus(statusText, 'success');
+            updateGateProgress({
+              percent: 100,
+              loadedCount: rows.length,
+              totalCount: rows.length,
+              title: 'Dataset Ready for Ingestion',
+              stage: `${rows.length.toLocaleString()} students parsed & schema auto-matched! Click below to launch.`,
+              state: 'idle'
+            });
+            const submitBtn = document.getElementById('btnGateSubmit');
+            if (submitBtn) submitBtn.disabled = false;
+          } else {
+            showUploadStatus(statusText, 'success');
+            const submitBtn = document.getElementById('btnSubmitUpload');
+            if (submitBtn) submitBtn.disabled = false;
+          }
+
+          showToast(`Loaded ${rows.length} records. Auto-mapped ${mappedCount} fields!`, 'auto_fix_high');
+
+        } catch (err) {
+          console.error('[Universal File Ingestion Error]', err);
+          const errText = 'Failed to parse file: ' + err.message;
+          if (source === 'gate') {
+            showGateStatus(errText, 'error');
+            updateGateProgress({
+              percent: 0,
+              countText: 'Parsing Failed',
+              title: 'File Read Error',
+              stage: err.message,
+              state: 'error'
+            });
+            const submitBtn = document.getElementById('btnGateSubmit');
+            if (submitBtn) submitBtn.disabled = true;
+          } else {
+            showUploadStatus(errText, 'error');
+            const submitBtn = document.getElementById('btnSubmitUpload');
+            if (submitBtn) submitBtn.disabled = true;
+          }
         }
       };
 
       reader.onerror = function() {
-        showUploadStatus('Failed to read file from disk.', 'error');
+        const readErr = 'Failed to read file from disk.';
+        if (source === 'gate') {
+          showGateStatus(readErr, 'error');
+          updateGateProgress({
+            percent: 0,
+            countText: 'Read Error',
+            title: 'Read Failed',
+            stage: readErr,
+            state: 'error'
+          });
+        } else {
+          showUploadStatus(readErr, 'error');
+        }
       };
 
-      reader.readAsText(file);
+      if (isExcel) {
+        reader.readAsArrayBuffer(file);
+      } else {
+        reader.readAsText(file);
+      }
+    }
+
+    function processSelectedFile(file) {
+      handleUniversalDatasetFile(file, 'modal');
     }
 
     function clearSelectedFile(e) {
       if (e && e.stopPropagation) e.stopPropagation();
+      stagedParsedRows = [];
+      stagedFileName = '';
+      stagedFileType = 'auto';
+      stagedSchemaAnalysis = null;
+      activeCustomMapping = {};
       uploadedFileText = '';
       uploadedFileType = 'auto';
       const fileInput = document.getElementById('fileInput');
@@ -6032,15 +6553,6 @@
     // =======================================================================
     // STAGE 1: GATE UPLOAD HANDLERS & REAL-TIME PROGRESS TRACKING
     // =======================================================================
-    let gateUploadedFileText = '';
-    let gateUploadedFileType = 'auto';
-    let gateEstimatedRows = 0;
-    let gateLoadingTimer = null;
-
-    /**
-     * Updates the Stage 1 Progress / Loading Bar
-     * Informs the user how much data has been loaded so far (percentages, row counts, milestones).
-     */
     function updateGateProgress({
       percent = 0,
       loadedCount = null,
@@ -6094,7 +6606,6 @@
         }
       }
 
-      // Update 4-step milestone checklist
       const mScan = document.getElementById('stepMilestoneScan');
       const mParse = document.getElementById('stepMilestoneParse');
       const mScore = document.getElementById('stepMilestoneScore');
@@ -6165,124 +6676,16 @@
     }
 
     function processGateFile(file) {
-      if (!file) return;
-      const fileName = file.name || 'dataset';
-      const fileExt = fileName.split('.').pop().toLowerCase();
-      if (fileExt !== 'csv' && fileExt !== 'json') {
-        showGateStatus('Please select a valid .CSV or .JSON dataset file.', 'error');
-        updateGateProgress({
-          percent: 0,
-          countText: 'Invalid file format',
-          title: 'File Format Error',
-          stage: 'Please upload .csv or .json files only',
-          state: 'error'
-        });
-        return;
-      }
-
-      gateUploadedFileType = fileExt;
-      const nameEl = document.getElementById('gateFileName');
-      const sizeEl = document.getElementById('gateFileSize');
-      const badgeEl = document.getElementById('gateFileSelectedBadge');
-      const submitContainer = document.getElementById('gateSubmitContainer');
-      const iconEl = document.getElementById('gateFileIcon');
-
-      if (nameEl) nameEl.textContent = fileName;
-      if (sizeEl) sizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB • ${fileExt.toUpperCase()} file`;
-      if (badgeEl) badgeEl.classList.remove('hidden');
-      if (submitContainer) submitContainer.classList.remove('hidden');
-      if (iconEl) iconEl.textContent = fileExt === 'csv' ? 'table_chart' : 'data_object';
-
-      resetGateProgress();
-      updateGateProgress({
-        percent: 15,
-        countText: `Reading ${(file.size / 1024).toFixed(1)} KB from disk...`,
-        title: 'Reading File From Disk',
-        stage: 'Scanning file structure...',
-        state: 'reading'
-      });
-
-      const reader = new FileReader();
-
-      reader.onprogress = function(evt) {
-        if (evt.lengthComputable && evt.total > 0) {
-          const p = Math.min(85, Math.round((evt.loaded / evt.total) * 100));
-          updateGateProgress({
-            percent: p,
-            countText: `${(evt.loaded / 1024).toFixed(0)} KB / ${(evt.total / 1024).toFixed(0)} KB read`,
-            title: 'Reading File From Disk',
-            stage: `Streaming bytes into browser memory (${p}%)...`,
-            state: 'reading'
-          });
-        }
-      };
-
-      reader.onload = function(evt) {
-        gateUploadedFileText = evt.target.result;
-        gateEstimatedRows = 0;
-        if (fileExt === 'json') {
-          try {
-            const parsed = JSON.parse(gateUploadedFileText);
-            gateEstimatedRows = Array.isArray(parsed) ? parsed.length : (parsed.data || parsed.students || []).length;
-          } catch (err) {
-            showGateStatus('Invalid JSON syntax: ' + err.message, 'error');
-            updateGateProgress({
-              percent: 0,
-              countText: 'JSON Syntax Error',
-              title: 'Parsing Failed',
-              stage: err.message,
-              state: 'error'
-            });
-            const submitBtn = document.getElementById('btnGateSubmit');
-            if (submitBtn) submitBtn.disabled = true;
-            return;
-          }
-        } else {
-          const lines = gateUploadedFileText.trim().split(/\r?\n/).filter(l => l.trim().length);
-          gateEstimatedRows = Math.max(0, lines.length - 1);
-        }
-
-        const submitBtn = document.getElementById('btnGateSubmit');
-        if (gateEstimatedRows > 0) {
-          showGateStatus(`Detected ${gateEstimatedRows.toLocaleString()} student rows ready to import.`, 'success');
-          updateGateProgress({
-            percent: 100,
-            loadedCount: gateEstimatedRows,
-            totalCount: gateEstimatedRows,
-            title: 'File Ready for Analysis',
-            stage: `${gateEstimatedRows.toLocaleString()} student rows detected. Click Analyze below to ingest!`,
-            state: 'idle'
-          });
-          if (submitBtn) submitBtn.disabled = false;
-        } else {
-          showGateStatus('File appears to be empty or lacks data rows.', 'warning');
-          updateGateProgress({
-            percent: 0,
-            countText: '0 records detected',
-            title: 'Empty Dataset File',
-            stage: 'File contains headers only or no valid student data rows.',
-            state: 'error'
-          });
-          if (submitBtn) submitBtn.disabled = true;
-        }
-      };
-
-      reader.onerror = function() {
-        showGateStatus('Failed to read file from disk.', 'error');
-        updateGateProgress({
-          percent: 0,
-          countText: 'File read error',
-          title: 'Read Failed',
-          stage: 'Could not access file bytes from disk.',
-          state: 'error'
-        });
-      };
-
-      reader.readAsText(file);
+      handleUniversalDatasetFile(file, 'gate');
     }
 
     function clearGateSelectedFile(e) {
       if (e && e.stopPropagation) e.stopPropagation();
+      stagedParsedRows = [];
+      stagedFileName = '';
+      stagedFileType = 'auto';
+      stagedSchemaAnalysis = null;
+      activeCustomMapping = {};
       gateUploadedFileText = '';
       gateUploadedFileType = 'auto';
       gateEstimatedRows = 0;
@@ -6311,20 +6714,198 @@
       banner.innerHTML = msg;
     }
 
+    // =======================================================================
+    // SMART SCHEMA MAPPING MANIFESTO MODAL CONTROLLERS
+    // =======================================================================
+    function openSchemaMappingModal() {
+      if (!stagedParsedRows || stagedParsedRows.length === 0) {
+        showToast('Please select or drop a dataset file first to inspect column mappings.', 'info');
+        return;
+      }
+
+      if (!stagedSchemaAnalysis) {
+        stagedSchemaAnalysis = analyzeClientDatasetSchema(stagedParsedRows);
+        activeCustomMapping = { ...stagedSchemaAnalysis.mapping };
+      }
+
+      const modal = document.getElementById('schemaMappingModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      renderSchemaMappingModal();
+    }
+
+    function closeSchemaMappingModal() {
+      const modal = document.getElementById('schemaMappingModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderSchemaMappingModal() {
+      if (!stagedSchemaAnalysis) return;
+
+      const badgeEl = document.getElementById('mappingFileBadge');
+      const subEl = document.getElementById('mappingSubtitle');
+      const rowsContainer = document.getElementById('mappingRowsContainer');
+      const previewContainer = document.getElementById('mappingSamplePreview');
+      const bannerEl = document.getElementById('mappingStatusBanner');
+      const bannerTextEl = document.getElementById('mappingStatusBannerText');
+      const rowCountBadge = document.getElementById('mappingRowCountBadge');
+
+      if (badgeEl) {
+        badgeEl.textContent = `${stagedFileName || 'Dataset'} (${stagedFileType.toUpperCase()})`;
+      }
+      if (subEl) {
+        subEl.textContent = `Auto-matched columns to CampusIQ 7-vector schema. Total ${stagedParsedRows.length.toLocaleString()} rows detected.`;
+      }
+      if (rowCountBadge) {
+        rowCountBadge.textContent = `${stagedParsedRows.length.toLocaleString()} records detected`;
+      }
+
+      const targetValues = Object.values(activeCustomMapping);
+      const essentialFields = ['id', 'name', 'department', 'cgpa', 'attendance'];
+      const missing = essentialFields.filter(f => !targetValues.includes(f));
+
+      if (bannerEl && bannerTextEl) {
+        if (missing.length > 0) {
+          const missingLabels = missing.map(m => CLIENT_SCHEMA_DICTIONARY[m]?.label || m).join(', ');
+          bannerEl.className = 'p-3.5 rounded-xl border flex items-start gap-3 text-xs bg-amber-50 border-amber-200 text-amber-800';
+          bannerTextEl.innerHTML = `<strong>Notice:</strong> Columns for <strong>${missingLabels}</strong> were not detected in this file. CampusIQ will automatically synthesize intelligent baseline retention metrics so all dashboards and predictive models function seamlessly!`;
+        } else {
+          bannerEl.className = 'p-3.5 rounded-xl border flex items-start gap-3 text-xs bg-emerald-50 border-emerald-200 text-emerald-800';
+          bannerTextEl.innerHTML = `<strong>100% Core Statutory Metric Coverage:</strong> All essential retention parameters (ID, Name, Dept, CGPA, Attendance) are mapped. You may customize any secondary metric below.`;
+        }
+      }
+
+      if (rowsContainer) {
+        const headers = stagedSchemaAnalysis.detectedHeaders || [];
+        const sampleRow = stagedParsedRows[0] || {};
+
+        let html = '';
+        headers.forEach((header) => {
+          const currentTarget = activeCustomMapping[header] || '__ignore__';
+          const conf = stagedSchemaAnalysis.confidenceMap[header] || { score: 0, type: 'Manual' };
+          const sampleVal = sampleRow[header] !== undefined ? String(sampleRow[header]).slice(0, 35) : '—';
+
+          let confBadgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
+          let confLabel = conf.type || 'Custom';
+          if (conf.score >= 0.95) {
+            confBadgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 font-bold';
+            confLabel = `${conf.type} (100%)`;
+          } else if (conf.score >= 0.75) {
+            confBadgeClass = 'bg-blue-50 text-blue-700 border-blue-200 font-medium';
+            confLabel = `${conf.type} (${Math.round(conf.score * 100)}%)`;
+          } else if (currentTarget !== '__ignore__') {
+            confBadgeClass = 'bg-purple-50 text-purple-700 border-purple-200 font-medium';
+            confLabel = 'User Selected';
+          }
+
+          let optionsHtml = `<option value="__ignore__" ${currentTarget === '__ignore__' ? 'selected' : ''}>-- Ignore / Do Not Map --</option>`;
+          for (const [fKey, fDef] of Object.entries(CLIENT_SCHEMA_DICTIONARY)) {
+            const isSel = currentTarget === fKey ? 'selected' : '';
+            const reqStar = fDef.required ? '★ ' : '';
+            optionsHtml += `<option value="${fKey}" ${isSel}>${reqStar}${fDef.label}</option>`;
+          }
+
+          html += `
+            <div class="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+              <div class="w-5/12 flex flex-col pr-2">
+                <span class="font-bold text-slate-800 font-mono text-xs truncate" title="${escapeHtml(header)}">${escapeHtml(header)}</span>
+                <span class="text-[11px] text-slate-400 truncate mt-0.5" title="Sample value: ${escapeHtml(sampleVal)}">Ex: "${escapeHtml(sampleVal)}"</span>
+              </div>
+              <div class="w-5/12">
+                <select onchange="updateCustomFieldMapping('${escapeHtml(header)}', this.value)" class="w-full text-xs py-1.5 px-2 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-brand-500 font-medium shadow-2xs">
+                  ${optionsHtml}
+                </select>
+              </div>
+              <div class="w-2/12 text-right">
+                <span class="inline-block text-[10px] px-2 py-0.5 rounded-full border ${confBadgeClass}">${confLabel}</span>
+              </div>
+            </div>
+          `;
+        });
+        rowsContainer.innerHTML = html;
+      }
+
+      if (previewContainer && stagedParsedRows.length > 0) {
+        const sampleRow = stagedParsedRows[0];
+        const previewKeys = [
+          { label: 'Student ID', field: 'id', fallback: 'STU0001' },
+          { label: 'Full Name', field: 'name', fallback: 'Student 1' },
+          { label: 'Department', field: 'department', fallback: 'Computer Science' },
+          { label: 'CGPA', field: 'cgpa', fallback: '8.5' },
+          { label: 'Attendance', field: 'attendance', fallback: '85%' },
+          { label: 'Mentor', field: 'mentor', fallback: 'Assigned Advisor' },
+          { label: 'Active KT', field: 'backlogs', fallback: '0' },
+          { label: 'Batch', field: 'batch', fallback: '2025' }
+        ];
+
+        let previewHtml = '';
+        previewKeys.forEach(pk => {
+          let mappedVal = null;
+          for (const [hName, target] of Object.entries(activeCustomMapping)) {
+            if (target === pk.field && sampleRow[hName] !== undefined) {
+              mappedVal = String(sampleRow[hName]);
+              break;
+            }
+          }
+          const displayVal = mappedVal !== null && mappedVal.trim() !== '' ? mappedVal : `<span class="text-slate-400 italic">${pk.fallback}*</span>`;
+
+          previewHtml += `
+            <div class="p-2 bg-white rounded-lg border border-slate-200 flex flex-col">
+              <span class="text-[10px] text-slate-400 uppercase font-semibold">${pk.label}</span>
+              <span class="font-bold text-slate-800 truncate mt-0.5 text-xs">${displayVal}</span>
+            </div>
+          `;
+        });
+        previewContainer.innerHTML = previewHtml;
+      }
+    }
+
+    function updateCustomFieldMapping(rawHeader, targetField) {
+      if (!rawHeader) return;
+      if (targetField === '__ignore__') {
+        delete activeCustomMapping[rawHeader];
+      } else {
+        for (const [h, t] of Object.entries(activeCustomMapping)) {
+          if (t === targetField && h !== rawHeader) {
+            delete activeCustomMapping[h];
+          }
+        }
+        activeCustomMapping[rawHeader] = targetField;
+      }
+      renderSchemaMappingModal();
+    }
+
+    function confirmAndExecuteIngestion() {
+      closeSchemaMappingModal();
+      if (activeUploadSource === 'modal') {
+        submitUploadedDataset();
+      } else {
+        submitGateDataset();
+      }
+    }
+
     // Submit uploaded dataset from Gate to POST /api/upload
     async function submitGateDataset() {
-      if (!gateUploadedFileText) {
-        showGateStatus('Please select a file first.', 'error');
-        return;
+      if (!stagedParsedRows || stagedParsedRows.length === 0) {
+        if (!gateUploadedFileText) {
+          showGateStatus('Please select a file first.', 'error');
+          return;
+        }
       }
 
       const submitBtn = document.getElementById('btnGateSubmit');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">sync</span> Analyzing schema & ingesting...';
+        submitBtn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">sync</span> Ingesting & Normalizing...';
       }
 
-      const totalRows = gateEstimatedRows > 0 ? gateEstimatedRows : 2000;
+      const totalRows = stagedParsedRows.length > 0 ? stagedParsedRows.length : (gateEstimatedRows > 0 ? gateEstimatedRows : 2000);
       let currentPct = 5;
       let currentLoaded = 0;
 
@@ -6333,7 +6914,7 @@
         loadedCount: 0,
         totalCount: totalRows,
         title: 'Ingesting Student Dataset...',
-        stage: 'Connecting to ingestion engine...',
+        stage: 'Connecting to Universal Normalizer...',
         state: 'loading'
       });
 
@@ -6367,13 +6948,14 @@
       }, 100);
 
       try {
+        const payload = (stagedParsedRows && stagedParsedRows.length > 0)
+          ? { parsedRows: stagedParsedRows, customMapping: activeCustomMapping, fileType: stagedFileType || 'rows' }
+          : { fileContent: gateUploadedFileText, fileType: gateUploadedFileType || 'auto', customMapping: activeCustomMapping };
+
         const response = await fetch('/api/upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fileContent: gateUploadedFileText,
-            fileType: gateUploadedFileType
-          })
+          body: JSON.stringify(payload)
         });
 
         const json = await response.json();
@@ -6509,9 +7091,11 @@
 
     // Submit uploaded dataset from Modal to POST /api/upload
     async function submitUploadedDataset() {
-      if (!uploadedFileText) {
-        showUploadStatus('Please select a file first.', 'error');
-        return;
+      if (!stagedParsedRows || stagedParsedRows.length === 0) {
+        if (!uploadedFileText) {
+          showUploadStatus('Please select a file first.', 'error');
+          return;
+        }
       }
 
       const submitBtn = document.getElementById('btnSubmitUpload');
@@ -6521,13 +7105,14 @@
       }
 
       try {
+        const payload = (stagedParsedRows && stagedParsedRows.length > 0)
+          ? { parsedRows: stagedParsedRows, customMapping: activeCustomMapping, fileType: stagedFileType || 'rows' }
+          : { fileContent: uploadedFileText, fileType: uploadedFileType || 'auto', customMapping: activeCustomMapping };
+
         const response = await fetch('/api/upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fileContent: uploadedFileText,
-            fileType: uploadedFileType
-          })
+          body: JSON.stringify(payload)
         });
 
         const json = await response.json();
@@ -6614,6 +7199,7 @@
       if (e.key === 'Escape') {
         closeUploadModal();
         closeInterventionModal();
+        closeSchemaMappingModal();
       }
     });
 
@@ -6664,6 +7250,12 @@
     window.renderAttendanceRecoveryStudentPortal = renderAttendanceRecoveryStudentPortal;
     window.clearAttendanceRecoveryUI = clearAttendanceRecoveryUI;
     window.updateAttendanceRecoveryUI = updateAttendanceRecoveryUI;
+    window.openSchemaMappingModal = openSchemaMappingModal;
+    window.closeSchemaMappingModal = closeSchemaMappingModal;
+    window.renderSchemaMappingModal = renderSchemaMappingModal;
+    window.updateCustomFieldMapping = updateCustomFieldMapping;
+    window.confirmAndExecuteIngestion = confirmAndExecuteIngestion;
+    window.handleUniversalDatasetFile = handleUniversalDatasetFile;
 
     // =======================================================================
     // INTERVENTION MODAL & LLM ACTION PLAN HANDLERS
