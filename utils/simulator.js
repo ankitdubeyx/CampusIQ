@@ -187,7 +187,7 @@ function calculateAttendanceRecovery(pct, totalClasses = 60, target = 0.75) {
   let newPct = p;
 
   if (p < target * 100) {
-    consecutiveNeeded = Math.max(0, Math.ceil((target * total - attended) / (1 - target)));
+    consecutiveNeeded = Math.max(0, Math.ceil(Number(((target * total - attended) / (1 - target)).toFixed(6))));
     newAttended = attended + consecutiveNeeded;
     newTotal = total + consecutiveNeeded;
     newPct = (newAttended / newTotal) * 100;

@@ -1310,10 +1310,32 @@ app.get('/api/attendance-recovery', (req, res) => {
     const pct = parseFloat(req.query.pct) || 75;
     const total = parseInt(req.query.total, 10) || 60;
     const target = parseFloat(req.query.target) || 0.75;
-    const recovery = calculateAttendanceRecovery(pct, total, target);
+    const normalizedTarget = target > 1 ? target / 100 : target;
+    const recovery = calculateAttendanceRecovery(pct, total, normalizedTarget);
     res.json({
       success: true,
-      recovery
+      recovery,
+      classesNeeded: recovery.consecutiveNeeded
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      error: `Attendance recovery calculation failed: ${err.message}`
+    });
+  }
+});
+
+app.post('/api/attendance-recovery', (req, res) => {
+  try {
+    const pct = parseFloat(req.body.pct || req.body.attendancePercentage) || 70;
+    const total = parseInt(req.body.total || req.body.totalClassesHeld, 10) || 60;
+    const target = parseFloat(req.body.target || req.body.targetPercentage) || 0.75;
+    const normalizedTarget = target > 1 ? target / 100 : target;
+    const recovery = calculateAttendanceRecovery(pct, total, normalizedTarget);
+    res.json({
+      success: true,
+      recovery,
+      classesNeeded: recovery.consecutiveNeeded
     });
   } catch (err) {
     res.status(500).json({

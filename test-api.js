@@ -24,12 +24,27 @@ const server = app.listen(3099, async () => {
       }).on('error', reject);
     });
     console.log('[1] Root endpoint status:', rootRes.status === 200 ? 'PASS' : 'FAIL');
-    console.log('    Serves HTML dashboard:', rootRes.body.includes('OmniGrad') && rootRes.body.includes('fetchStudents') ? 'PASS' : 'FAIL');
+    console.log('    Serves HTML dashboard:', (rootRes.body.includes('CampusIQ') || rootRes.body.includes('OmniGrad')) && rootRes.body.includes('fetchStudents') ? 'PASS' : 'FAIL');
 
     // 1b. API Info Endpoint (serves JSON metadata)
     const apiRes = await request('/api');
     console.log('[1b] /api endpoint status:', apiRes.status === 200 ? 'PASS' : 'FAIL');
     console.log('     Scoring weights registered:', Object.keys(apiRes.data.scoringFormula.weights).length === 7 ? 'PASS (7 weights)' : 'FAIL');
+
+    // Load sample dataset for regression tests
+    await new Promise((resolve, reject) => {
+      const postReq = http.request({
+        hostname: 'localhost',
+        port: 3099,
+        path: '/api/load-sample',
+        method: 'POST'
+      }, res => {
+        res.on('data', () => {});
+        res.on('end', resolve);
+      });
+      postReq.on('error', reject);
+      postReq.end();
+    });
 
     // 2. All Students with Combined Analytics
     const allRes = await request('/api/students');

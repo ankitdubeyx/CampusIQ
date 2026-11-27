@@ -5259,7 +5259,7 @@
       let newPct = p;
 
       if (p < target * 100) {
-        consecutiveNeeded = Math.max(0, Math.ceil((target * totalClasses - attended) / (1 - target)));
+        consecutiveNeeded = Math.max(0, Math.ceil(Number(((target * totalClasses - attended) / (1 - target)).toFixed(6))));
         newAttended = attended + consecutiveNeeded;
         newTotal = totalClasses + consecutiveNeeded;
         newPct = (newAttended / newTotal) * 100;
@@ -6036,7 +6036,11 @@
     const CLIENT_PRIMARY_TRIGGERS = [
       { field: 'attendance', test: /\b(attend|attendance|present|attn|presence)\b/i },
       { field: 'backlogs', test: /\b(backlog|backlogs|arrear|arrears|kt|kts|failed|fail|supplementary)\b/i },
-      { field: 'cgpa', test: /\b(cgpa|gpa|cpi|spi|sgpa|marks|score|aggregate|percentage|percent)\b/i },
+      { field: 'codingScore', test: /\b(coding|skills|hackerrank|dsa|technical|programming)\b/i },
+      { field: 'placementScore', test: /\b(placement|mock_interview|mockinterview|interview)\b/i },
+      { field: 'midsem', test: /\b(midsem|midterm|internal_1|ia1|cie1)\b/i },
+      { field: 'endsem', test: /\b(endsem|finals|final_exam|semester_exam|see)\b/i },
+      { field: 'cgpa', test: /\b(cgpa|gpa|cpi|spi|sgpa|marks|score|aggregate|percentage|percent|overall_grade)\b/i },
       { field: 'id', test: /\b(id|roll|enroll|enrollment|reg|registration|usn|prn|urn|admission|seat)\b/i },
       { field: 'mentor', test: /\b(mentor|advisor|counselor|faculty_mentor|class_mentor|class_advisor|tutor)\b/i },
       { field: 'hod', test: /\b(hod|department_head|dept_head|head_of_department)\b/i },
