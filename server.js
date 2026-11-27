@@ -1473,6 +1473,34 @@ app.get('/api/sample-template.json', (req, res) => {
   res.download(filePath, 'student_dataset_template.json');
 });
 
+/**
+ * GET /api/samples/2000/:format
+ * Downloadable 2,000 students dataset in CSV, XLSX, JSON, TSV, or ZIP
+ */
+app.get('/api/samples/2000/:format', (req, res) => {
+  const fmt = (req.params.format || '').toLowerCase();
+  const dir = path.join(__dirname, 'data', 'sample_datasets_2000');
+  
+  if (fmt === 'csv') {
+    return res.download(path.join(dir, 'students_2000.csv'), 'students_2000.csv');
+  } else if (fmt === 'xlsx' || fmt === 'excel') {
+    return res.download(path.join(dir, 'students_2000.xlsx'), 'students_2000.xlsx');
+  } else if (fmt === 'json') {
+    return res.download(path.join(dir, 'students_2000.json'), 'students_2000.json');
+  } else if (fmt === 'json-flat' || fmt === 'flat') {
+    return res.download(path.join(dir, 'students_2000_flat.json'), 'students_2000_flat.json');
+  } else if (fmt === 'tsv') {
+    return res.download(path.join(dir, 'students_2000.tsv'), 'students_2000.tsv');
+  } else if (fmt === 'zip') {
+    return res.download(path.join(dir, 'CampusIQ_Sample_Dataset_2000_Students.zip'), 'CampusIQ_Sample_Dataset_2000_Students.zip');
+  }
+
+  res.status(400).json({
+    success: false,
+    error: `Unsupported format '${fmt}'. Choose from: 'csv', 'xlsx', 'json', 'tsv', 'zip'.`
+  });
+});
+
 // ------------------------------------------------------------------------------
 // 404 & Error Handling
 // ------------------------------------------------------------------------------

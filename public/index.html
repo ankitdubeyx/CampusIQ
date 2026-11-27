@@ -431,19 +431,27 @@
           <div>
             <div class="font-bold text-slate-900 flex items-center gap-1.5 mb-1 text-xs">
               <span class="material-symbols-outlined text-base text-slate-700">download</span>
-              <span>Sample Templates</span>
+              <span>Sample Datasets & Templates (2,000 Students)</span>
             </div>
-            <p class="text-xs text-slate-500 leading-relaxed">
-              Download pre-formatted templates with sample dean, hod, and mentor columns:
+            <p class="text-xs text-slate-500 leading-relaxed mb-2">
+              Ready-to-use institutional cohort datasets across all supported formats:
             </p>
           </div>
-          <div class="flex items-center gap-2 mt-2 pt-2 border-t border-slate-100">
-            <a href="/api/sample-template.csv" download class="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1" aria-label="Download sample CSV template">
-              <span>.CSV Template</span>
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-100 flex-wrap text-xs font-semibold">
+            <a href="/samples/students_2000.xlsx" download="students_2000.xlsx" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 hover:bg-emerald-100 flex items-center gap-1" title="Excel Workbook (.xlsx)">
+              <span>Excel (.xlsx)</span>
             </a>
-            <span class="text-slate-300">•</span>
-            <a href="/api/sample-template.json" download class="text-xs font-semibold text-brand-600 hover:underline flex items-center gap-1" aria-label="Download sample JSON template">
-              <span>.JSON Template</span>
+            <a href="/samples/students_2000.csv" download="students_2000.csv" class="text-brand-700 bg-brand-50 px-2 py-0.5 rounded border border-brand-200 hover:bg-brand-100 flex items-center gap-1" title="CSV (.csv)">
+              <span>CSV</span>
+            </a>
+            <a href="/samples/students_2000.json" download="students_2000.json" class="text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 hover:bg-indigo-100 flex items-center gap-1" title="Hierarchical JSON (.json)">
+              <span>JSON</span>
+            </a>
+            <a href="/samples/students_2000.tsv" download="students_2000.tsv" class="text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 hover:bg-slate-200 flex items-center gap-1" title="Tab-Separated (.tsv)">
+              <span>TSV</span>
+            </a>
+            <a href="/samples/CampusIQ_Sample_Dataset_2000_Students.zip" download class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 hover:bg-amber-100 flex items-center gap-1" title="Download All 2000 Records Formats in ZIP">
+              <span>All (.ZIP)</span>
             </a>
           </div>
         </div>
@@ -2004,25 +2012,38 @@
       <div class="p-6 flex flex-col gap-5">
         
         <!-- Sample Templates -->
-        <div class="p-4 flex flex-col gap-2 bg-slate-50/70 rounded-xl">
+        <!-- Sample Templates & 2,000 Students Benchmark Dataset -->
+        <div class="p-4 flex flex-col gap-2 bg-slate-50/70 rounded-xl border border-slate-200">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
               <span class="material-symbols-outlined text-sm text-brand-600">download</span>
-              Download Sample Dataset Templates
+              Download Sample Datasets & 2,000 Students Benchmark
             </span>
-            <span class="text-xs text-slate-500 font-semibold">Recommended Format</span>
+            <span class="text-xs text-brand-600 font-semibold bg-brand-50 px-2 py-0.5 rounded border border-brand-200">Ready to Ingest</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            Need a template to test? Download our pre-formatted sample files, edit them with your student records, and upload below:
+            Download our complete 2,000-student multi-department dataset in your preferred format to immediately test cohort analytics, statutory debarment models, and risk prediction:
           </p>
           <div class="flex items-center gap-2 pt-1 flex-wrap">
-            <a href="/api/sample-template.csv" download="student_dataset_template.csv" class="px-3 py-1.5 rounded-lg bg-white text-xs font-semibold text-brand-600 border border-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-1 shadow-xs" aria-label="Download sample CSV template">
-              <span class="material-symbols-outlined text-sm">table_chart</span>
-              <span>Sample CSV Template</span>
+            <a href="/samples/students_2000.xlsx" download="students_2000.xlsx" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-xs font-semibold text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors flex items-center gap-1 shadow-xs" aria-label="Download 2000 students Excel dataset">
+              <span class="material-symbols-outlined text-sm text-emerald-600">table_view</span>
+              <span>Excel (.xlsx) [2,000 Students]</span>
             </a>
-            <a href="/api/sample-template.json" download="student_dataset_template.json" class="px-3 py-1.5 rounded-lg bg-white text-xs font-semibold text-brand-600 border border-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-1 shadow-xs" aria-label="Download sample JSON template">
-              <span class="material-symbols-outlined text-sm">data_object</span>
-              <span>Sample JSON Template</span>
+            <a href="/samples/students_2000.csv" download="students_2000.csv" class="px-3 py-1.5 rounded-lg bg-brand-50 text-xs font-semibold text-brand-800 border border-brand-200 hover:bg-brand-100 transition-colors flex items-center gap-1 shadow-xs" aria-label="Download 2000 students CSV dataset">
+              <span class="material-symbols-outlined text-sm text-brand-600">table_chart</span>
+              <span>CSV (.csv)</span>
+            </a>
+            <a href="/samples/students_2000.json" download="students_2000.json" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-xs font-semibold text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition-colors flex items-center gap-1 shadow-xs" aria-label="Download 2000 students Hierarchical JSON dataset">
+              <span class="material-symbols-outlined text-sm text-indigo-600">data_object</span>
+              <span>Hierarchical JSON</span>
+            </a>
+            <a href="/samples/students_2000.tsv" download="students_2000.tsv" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800 border border-slate-200 hover:bg-slate-200 transition-colors flex items-center gap-1 shadow-xs" aria-label="Download 2000 students TSV dataset">
+              <span class="material-symbols-outlined text-sm text-slate-600">receipt_long</span>
+              <span>TSV</span>
+            </a>
+            <a href="/samples/CampusIQ_Sample_Dataset_2000_Students.zip" download class="px-3 py-1.5 rounded-lg bg-amber-50 text-xs font-semibold text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1 shadow-xs" aria-label="Download all formats in ZIP">
+              <span class="material-symbols-outlined text-sm text-amber-600">folder_zip</span>
+              <span>All Formats (.ZIP)</span>
             </a>
           </div>
         </div>
